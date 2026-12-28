@@ -63,7 +63,7 @@ surface and a moving rigid body, one step at a time:
 
 - [x] Groundwork: physical units, cell flags, free-slip planes, geometry at a given cell size
 - [x] Force and torque on a body
-- [ ] Turbulence model (LES) for low viscosity
+- [x] Turbulence model (LES) for low viscosity
 - [ ] Free surface
 - [ ] Making and absorbing waves
 - [ ] Moving body
@@ -75,7 +75,7 @@ surface and a moving rigid body, one step at a time:
 - **Analysis:** drag and lift in the GPU wind tunnels and the language bindings (C++ has them).
 - **Packaging:** Conan/vcpkg packages for Cyberfluids and NumPP (an installable
   `find_package(Cyberfluids)` already ships; see [getting-started](getting-started.md)).
-- **Physics depth:** turbulence models (LES/Smagorinsky) and additional boundary schemes.
+- **Physics depth:** further turbulence models and boundary schemes.
 
 See open capabilities in [features](features.md) and the target contract in
 [`../openspec/specs/`](../openspec/specs).

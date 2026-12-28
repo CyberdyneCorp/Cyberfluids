@@ -26,6 +26,7 @@
 #include "cyberfluids/dynamics/mrt.hpp"
 #include "cyberfluids/dynamics/regularized.hpp"
 #include "cyberfluids/dynamics/forced.hpp"
+#include "cyberfluids/dynamics/smagorinsky.hpp"
 #include "cyberfluids/dynamics/advection_diffusion.hpp"
 #include "cyberfluids/timestep/coupling.hpp"
 #include "cyberfluids/timestep/buoyancy.hpp"
