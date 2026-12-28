@@ -38,6 +38,8 @@ carry breaking changes while the API stabilizes).
 - `just studio`, `just check-physics`, `just docs` and `just docs-serve`.
 
 ### Fixed
+- **D3Q19 MRT collision** (#12) — noise no longer grows in a fluid at rest when the viscosity is below
+  about 1e-3 (lattice units). Results of D3Q19 MRT runs change slightly.
 - The test macro `CF_CHECK_CLOSE` passed when the value was NaN.
 - Building `cyberfluids_c` with `-DCYBERFLUIDS_GEOMETRY=ON` failed to link on Linux because the static
   geometry libraries were not position-independent.

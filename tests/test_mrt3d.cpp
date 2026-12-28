@@ -7,11 +7,15 @@
 ///   T3  a forced D3Q19 Poiseuille channel driven by MRT recovers the analytic
 ///       parabola to <1% (and matches the forced-BGK channel), confirming the
 ///       viscosity nu = cs2(1/omega - 1/2) is set by the shear moments.
+///   T4  noise in a periodic box at rest does not grow at very low viscosity.
 
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
+#include <random>
+#include <utility>
 
 #include "cyberfluids/core/descriptors.hpp"
 #include "cyberfluids/core/lattice.hpp"
@@ -31,6 +35,44 @@ std::array<double, 19> seedPops() {
     std::array<double, 19> f{};
     for (int i = 0; i < 19; ++i) f[i] = D3Q19::t[i] * (1.0 + 0.03 * (i - 9) + 0.001 * i * i);
     return f;
+}
+
+/// Kinetic energy left after 1500 steps, relative to the start, of weak random motion in a
+/// periodic box with nu = 1e-4.
+double remainingNoise() {
+    constexpr std::int64_t n = 12;
+    const cyberfluids::MRTdynamics3D<double, D3Q19> mrt(1 / (3e-4 + 0.5));
+    cyberfluids::PopulationField<double, D3Q19> f(n * n * n), next(n * n * n);
+    std::mt19937 random(1);
+    std::uniform_real_distribution<double> speed(-1e-6, 1e-6);
+    for (std::int64_t c = 0; c < n * n * n; ++c) {
+        const std::array<double, 3> u{speed(random), speed(random), speed(random)};
+        for (int i = 0; i < 19; ++i) f(i, c) = mrt.computeEquilibrium(i, 1, u, 0);
+    }
+    const auto energy = [&] {
+        double sum = 0;
+        for (std::int64_t c = 0; c < n * n * n; ++c) {
+            std::array<double, 3> u{};
+            mrt.computeVelocity(cyberfluids::Cell<double, D3Q19>(&f(0, c), n * n * n, nullptr), u);
+            sum += u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
+        }
+        return sum;
+    };
+    const auto wrap = [](std::int64_t x) { return (x + n) % n; };
+    const double start = energy();
+    for (int s = 0; s < 1500; ++s) {
+        for (std::int64_t c = 0; c < n * n * n; ++c) {
+            cyberfluids::Cell<double, D3Q19> cell(&f(0, c), n * n * n, nullptr);
+            mrt.collide(cell);
+            const std::int64_t x = c / (n * n), y = c / n % n, z = c % n;
+            for (int i = 0; i < 19; ++i) {
+                const auto& e = D3Q19::c[i];
+                next(i, (wrap(x + e[0]) * n + wrap(y + e[1])) * n + wrap(z + e[2])) = f(i, c);
+            }
+        }
+        std::swap(f, next);
+    }
+    return energy() / start;
 }
 
 }  // namespace
@@ -114,6 +156,11 @@ int main() {
             CF_CHECK(std::fabs(um[2]) < 1e-6 * uMax + 1e-12);
         }
     }
+
+    // ---- T4: no growth at rest. ----------------------------------------------
+    const double noise = remainingNoise();
+    std::printf("noise at rest: %.1e of the energy left\n", noise);
+    CF_CHECK(noise < 1);
 
     if (cftest::failures == 0) std::printf("mrt3d: all checks passed\n");
     return cftest::failures;

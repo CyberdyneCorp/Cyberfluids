@@ -5,6 +5,7 @@
 ///   - violent sloshing keeps the interface closed and conserves mass;
 ///   - a mirrored setup gives the mirrored result;
 ///   - half a domain with a symmetry plane gives the result of the whole;
+///   - a disturbance of still water dies out at very low viscosity;
 ///   - the fast links of a cell equal the general ones, at the sides and away from them.
 
 #include <algorithm>
@@ -198,6 +199,25 @@ void testSymmetryPlane() {
     CF_CHECK_CLOSE(worst, 0.0, 1e-6);
 }
 
+void testLowViscosity() {
+    constexpr auto periodic = boundary::Side::Periodic;
+    Flow flow({{12, 12, 14}, {periodic, periodic, slip}, {periodic, periodic, slip}},
+              water(1e-4, 4e-5));
+    const auto level = [](auto x, auto y) { return 8.5 + 1e-6 * std::sin(1.7 * x + 2.3 * y * y); };
+    flow.initialize([&](auto x, auto y, auto z) { return level(x, y) - z; },
+                    [&](auto x, auto y, auto z) {
+                        return 1 + 3 * 4e-5 * std::max(0.0, level(x, y) - z - 0.5);
+                    },
+                    atRest);
+    for (int s = 0; s < 3000; ++s) flow.step();
+    double worst = 0;
+    for (std::int64_t x = 0; x < 12; ++x)
+        for (std::int64_t y = 0; y < 12; ++y)
+            worst = std::max(worst, std::fabs(flow.columnHeight(x, y) - 8.5));
+    std::printf("still water at nu = 1e-4: surface within %.1e cells\n", worst);
+    CF_CHECK(worst < 3e-6);
+}
+
 void testCellLinks() {
     constexpr auto periodic = boundary::Side::Periodic, wall = boundary::Side::NoSlip;
     const boundary::Domain domain{{5, 4, 6}, {periodic, slip, wall}, {periodic, wall, slip}};
@@ -219,6 +239,7 @@ int main() {
     testDamBreak();
     testSplash();
     testSymmetryPlane();
+    testLowViscosity();
     testCellLinks();
     if (cftest::failures == 0) std::printf("free_surface: all checks passed\n");
     return cftest::failures;

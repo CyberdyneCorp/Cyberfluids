@@ -12,27 +12,30 @@ namespace cyberfluids {
 
 namespace detail::mrt3d {
 
-/// d'Humières (2002) D3Q19 orthogonal moment basis, evaluated on this project's
-/// D3Q19 velocity ordering (descriptors::D3Q19::c). Moment order:
-///   0 rho, 1 e, 2 eps, 3 jx, 4 qx, 5 jy, 6 qy, 7 jz, 8 qz,
-///   9 3pxx, 10 3pixx, 11 pww, 12 piww, 13 pxy, 14 pyz, 15 pxz, 16 mx, 17 my, 18 mz.
-/// The rows are mutually orthogonal, so M^-1 = M^T diag(1/norm). Because the
-/// moment equilibria are taken as M*feq, relaxing every non-conserved moment at
-/// omega reduces the operator to `f - omega(f - feq)` = BGK, exactly.
+/// D3Q19 moment basis on this project's velocity ordering (descriptors::D3Q19::c). Moment
+/// order, with c^2 the squared speed:
+///   0 rho, 1 e = c^2 - 1, 2 eps = 3c^4 - 6c^2 + 1, 3 jx, 4 qx = (3c^2 - 5) cx, 5 jy, 6 qy,
+///   7 jz, 8 qz, 9 3pxx, 10 3pixx = (2c^2 - 3) 3pxx, 11 pww, 12 piww, 13 pxy, 14 pyz, 15 pxz,
+///   16 mx, 17 my, 18 mz.
+/// The rows are orthogonal under the lattice weights: sum_i t_i M[k][i] M[l][i] = 0. This
+/// makes a fluid at rest stable for any rates between 0 and 2. The basis of d'Humieres
+/// (2002) is orthogonal without the weights, and there noise grows once the viscosity is
+/// below about 1e-3. Because the moment equilibria are taken as M*feq, relaxing every
+/// non-conserved moment at omega reduces the operator to `f - omega(f - feq)` = BGK.
 inline constexpr std::array<std::array<int, 19>, 19> M = {{
     {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
-    {{-30, -11, -11, -11, -11, -11, -11, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8}},
-    {{12, -4, -4, -4, -4, -4, -4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
+    {{-1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
+    {{1, -2, -2, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}},
     {{0, 1, -1, 0, 0, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0}},
-    {{0, -4, 4, 0, 0, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0}},
+    {{0, -2, 2, 0, 0, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0}},
     {{0, 0, 0, 1, -1, 0, 0, 1, -1, -1, 1, 0, 0, 0, 0, 1, -1, 1, -1}},
-    {{0, 0, 0, -4, 4, 0, 0, 1, -1, -1, 1, 0, 0, 0, 0, 1, -1, 1, -1}},
+    {{0, 0, 0, -2, 2, 0, 0, 1, -1, -1, 1, 0, 0, 0, 0, 1, -1, 1, -1}},
     {{0, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 1, -1, -1, 1, 1, -1, -1, 1}},
-    {{0, 0, 0, 0, 0, -4, 4, 0, 0, 0, 0, 1, -1, -1, 1, 1, -1, -1, 1}},
+    {{0, 0, 0, 0, 0, -2, 2, 0, 0, 0, 0, 1, -1, -1, 1, 1, -1, -1, 1}},
     {{0, 2, 2, -1, -1, -1, -1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2}},
-    {{0, -4, -4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2}},
+    {{0, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2}},
     {{0, 0, 0, 1, 1, -1, -1, 1, 1, 1, 1, -1, -1, -1, -1, 0, 0, 0, 0}},
-    {{0, 0, 0, -2, -2, 2, 2, 1, 1, 1, 1, -1, -1, -1, -1, 0, 0, 0, 0}},
+    {{0, 0, 0, -1, -1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, 0, 0, 0, 0}},
     {{0, 0, 0, 0, 0, 0, 0, 1, 1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0}},
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, -1, -1}},
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, -1, -1, 0, 0, 0, 0}},
@@ -41,13 +44,13 @@ inline constexpr std::array<std::array<int, 19>, 19> M = {{
     {{0, 0, 0, 0, 0, 0, 0, -1, 1, 1, -1, 0, 0, 0, 0, 1, -1, 1, -1}},
 }};
 
-/// Squared row norms of M (rows are orthogonal).
-inline constexpr std::array<int, 19> norm = {19,   2394, 252, 10, 40, 10, 40,
-                                             10,   40,   36,  72, 12, 24, 4,
-                                             4,    4,    8,   8,  8};
+/// 1 / sum_i t_i M[k][i]^2.
+inline constexpr std::array<double, 19> invNorm = {1,   1.5, 0.5,  3,    1.5,  3,    1.5,
+                                                   3,   1.5, 0.75, 0.75, 2.25, 2.25, 9,
+                                                   9,   9,   4.5,  4.5,  4.5};
 
-/// M by columns, and M^-1 = M^T diag(1/norm) by rows of M. In both, the inner index runs
-/// over contiguous memory, which lets the compiler vectorize the products below.
+/// M by columns, and M^-1 = diag(t) M^T diag(invNorm) by rows of M. In both, the inner index
+/// runs over contiguous memory, which lets the compiler vectorize the products below.
 template <class T>
 inline constexpr auto columns = [] {
     std::array<std::array<T, 19>, 19> m{};
@@ -59,7 +62,8 @@ template <class T>
 inline constexpr auto inverse = [] {
     std::array<std::array<T, 19>, 19> m{};
     for (int k = 0; k < 19; ++k)
-        for (int i = 0; i < 19; ++i) m[k][i] = static_cast<T>(M[k][i]) / static_cast<T>(norm[k]);
+        for (int i = 0; i < 19; ++i)
+            m[k][i] = static_cast<T>(descriptors::D3Q19::t[i] * M[k][i] * invNorm[k]);
     return m;
 }();
 
@@ -80,7 +84,7 @@ std::array<T, 19> relaxed(const std::array<T, 19>& n, const std::array<T, 19>& r
 
 /// Multiple-relaxation-time (MRT) collision for D3Q19. Mirrors the D2Q9
 /// MRTdynamics: map to moment space with M, relax each moment toward M*feq at
-/// its own rate, map back with M^-1 = M^T diag(1/norm). Setting every free rate
+/// its own rate, and map back. Setting every free rate
 /// to omega recovers BGK exactly. The five shear moments relax at omega and set
 /// nu = cs2 (1/omega - 1/2). See openspec/specs/collision-dynamics/spec.md.
 template <class T, LatticeDescriptor Descriptor>
