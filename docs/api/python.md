@@ -47,3 +47,20 @@ an obstacle.
 
 `has_geometry()` tells whether meshes can be loaded, `version()` gives the version of the engine, and
 `library_path()` the file it was loaded from.
+
+## WaveTank
+
+`WaveTank(size, depth, dx, dt, *, symmetry_y=False, ...)` is a [wave tank](../models/wave-tank.md) in
+SI units.
+
+| Member | Purpose |
+|---|---|
+| `set_waves(height, period, order=2, ramp=0, developed=False)` | Regular wave |
+| `set_irregular_waves(heights, periods, phases)` | Sum of linear waves |
+| `set_zones(ends, side=0, rate=4)` | Bands that make and absorb waves |
+| `add_body(mass=, position=, profile= or mesh=, inertia=, free=)` | The body |
+| `set_external_force(function)` | Force on the body besides water and weight |
+| `run(seconds, record_every=None)` | Advance, and return a list of `BodyState` |
+| `body`, `time`, `shape`, `water_mass`, `warning` | Current state |
+| `surface_height()` | Water height, shape `(nx, ny)` |
+| `write_vtk`, `save_checkpoint`, `load_checkpoint` | Files |

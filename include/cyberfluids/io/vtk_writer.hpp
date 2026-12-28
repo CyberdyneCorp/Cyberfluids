@@ -30,6 +30,13 @@ public:
     VtkStructuredWriter(std::int64_t nx, std::int64_t ny, std::int64_t nz) requires(Dim == 3)
         : n_{nx, ny, nz} {}
 
+    /// Position of the first point and distance between points. The default is a lattice
+    /// with its first cell at 0 and a spacing of 1.
+    void setGeometry(const std::array<double, 3>& origin, double spacing) {
+        origin_ = origin;
+        spacing_ = spacing;
+    }
+
     void addScalar(std::string name, ScalarFn fn) {
         scalars_.push_back({std::move(name), std::move(fn)});
     }
@@ -47,7 +54,8 @@ public:
         out << "# vtk DataFile Version 3.0\n"
             << title << "\nASCII\nDATASET STRUCTURED_POINTS\n"
             << "DIMENSIONS " << nx << " " << ny << " " << nz << "\n"
-            << "ORIGIN 0 0 0\nSPACING 1 1 1\n"
+            << "ORIGIN " << origin_[0] << " " << origin_[1] << " " << origin_[2] << "\n"
+            << "SPACING " << spacing_ << " " << spacing_ << " " << spacing_ << "\n"
             << "POINT_DATA " << (nx * ny * nz) << "\n";
 
         for (const auto& s : scalars_) {
@@ -92,6 +100,8 @@ private:
     };
 
     std::array<std::int64_t, Dim> n_;
+    std::array<double, 3> origin_{0, 0, 0};
+    double spacing_ = 1;
     std::vector<Scalar> scalars_;
     std::vector<Vector> vectors_;
 };

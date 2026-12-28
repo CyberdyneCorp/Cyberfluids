@@ -71,7 +71,7 @@ target_compile_features(cyberfluids_core INTERFACE cxx_std_20)
 # C ABI shared library (wrapped by the Python and Swift bindings)
 # -----------------------------------------------------------------------------
 if(CYBERFLUIDS_HAVE_NUMPP)
-    add_library(cyberfluids_c SHARED src/capi.cpp src/sim_capi.cpp)
+    add_library(cyberfluids_c SHARED src/capi.cpp src/sim_capi.cpp src/wave_tank_capi.cpp)
     add_library(Cyberfluids::c ALIAS cyberfluids_c)
     target_link_libraries(cyberfluids_c PRIVATE cyberfluids_core numpp::numpp)
     target_compile_definitions(cyberfluids_c PRIVATE CYBERFLUIDS_VERSION="${PROJECT_VERSION}")

@@ -34,3 +34,31 @@ guard u.count == n * n * 2, maxSpeed < 0.3, rhoMin > 0.7, rhoMax < 1.3,
 }
 
 print(String(format: "swift smoke OK (max speed %.4f, ux_top %.4f)", maxSpeed, uxTop))
+
+// Wave tank: a buoy in a small tank, with a mooring called back from the library.
+do {
+    let depth = 5.0, draft = 1.3, radius = 1.25
+    let mass = 1000 * Double.pi * radius * radius * draft
+    let tank = try WaveTank(size: SIMD3(10, 3, 7), depth: depth, dx: 0.25, dt: 0.002,
+                            symmetryY: true)
+    try tank.setWaves(height: 0.6, period: 3, developed: true)
+    try tank.setZones(ends: 3)
+    try tank.addBody(profile: [SIMD2(radius, -1.25), SIMD2(radius, 1.25)], mass: mass,
+                     position: SIMD3(0, 0, depth - draft + 1.25), free: [.x, .z])
+    var calls = 0
+    try tank.setExternalForce { _, state in
+        calls += 1
+        return SIMD3(-0.5 * mass * state.position.x, 0, 0)
+    }
+    try tank.run(seconds: 0.1)
+    let lift = try tank.bodyState().force.z / (9.81 * mass)
+    let height = try tank.surfaceHeight()
+    guard calls == 50, lift > 0.8, lift < 1.2, height.count == 40 * 12 else {
+        print("swift wave tank FAILED: calls=\(calls) lift=\(lift) cells=\(height.count)")
+        exit(1)
+    }
+    print(String(format: "swift wave tank OK (water carries %.3f of the weight)", lift))
+} catch {
+    print("swift wave tank FAILED: \(error)")
+    exit(1)
+}

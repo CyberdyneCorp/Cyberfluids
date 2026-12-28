@@ -5,7 +5,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <exception>
 #include <fstream>
 #include <functional>
 #include <limits>
@@ -17,6 +16,8 @@
 #include <vector>
 
 #include "cyberfluids/capi.h"
+
+#include "capi_error.hpp"
 #include "cyberfluids/dynamics/mrt.hpp"
 #include "cyberfluids/dynamics/regularized.hpp"
 #include "cyberfluids/dynamics/trt.hpp"
@@ -82,20 +83,8 @@ namespace {
 
 using SimPtr = std::unique_ptr<cf_sim>;
 
-thread_local std::string lastError;
-
-/// Run `body`, converting any exception into `failure` plus cf_last_error().
-template <class R, class Body>
-R guarded(R failure, Body&& body) noexcept {
-    try {
-        return body();
-    } catch (const std::exception& e) {
-        lastError = e.what();
-    } catch (...) {
-        lastError = "unknown error";
-    }
-    return failure;
-}
+using cyberfluids::capi::guarded;
+using cyberfluids::capi::lastError;
 
 void require(bool ok, const char* message) {
     if (!ok) throw std::invalid_argument(message);

@@ -21,7 +21,10 @@ import pathlib
 
 import numpy as np
 
-__all__ = ["Cavity2D", "WindTunnel", "has_geometry", "version", "library_path"]
+from . import _wave_tank
+from ._wave_tank import BodyState, WaveTank
+
+__all__ = ["BodyState", "Cavity2D", "WaveTank", "WindTunnel", "has_geometry", "version", "library_path"]
 
 _LIB_NAMES = ("libcyberfluids_c.dylib", "libcyberfluids_c.so", "cyberfluids_c.dll")
 
@@ -59,6 +62,9 @@ def _load_library():
 
 
 _lib, _LIBRARY_PATH = _load_library()
+
+_wave_tank._declare(_lib)
+WaveTank._lib = _lib
 
 # --- C ABI signatures ---
 _lib.cf_version.restype = ctypes.c_char_p

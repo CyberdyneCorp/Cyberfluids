@@ -223,6 +223,105 @@ int cf_sim_checkpoint_supported(const cf_sim *sim);
 int cf_sim_save_checkpoint(cf_sim *sim, const char *path);
 int cf_sim_load_checkpoint(cf_sim *sim, const char *path);
 
+/* ---- 3D wave tank with a floating body ----
+ *
+ * SI units throughout. x runs along the waves and is 0 in the middle of the tank, y is
+ * 0 in the middle, z is the height above the bed. Set waves, zones and the body first,
+ * then run. Calls that return int give 0 on success and -1 on failure, with a message
+ * from cf_last_error(). */
+typedef struct cf_wave_tank cf_wave_tank;
+
+typedef struct cf_wave_tank_config {
+    double size[3];         /* length, width, height; width of the half if symmetry_y */
+    double depth;           /* of still water */
+    double dx, dt;          /* cell size and time step */
+    double density;         /* of water */
+    double gravity;
+    double viscosity;       /* kinematic */
+    double smagorinsky;     /* turbulence model constant; 0 switches it off */
+    double viscosity_floor; /* lowest viscosity, in lattice units */
+    int symmetry_y;         /* 1: simulate only the half y > 0 */
+} cf_wave_tank_config;
+
+/* Fill in defaults for water. The caller still sets size, depth, dx and dt. */
+void cf_wave_tank_config_init(cf_wave_tank_config *config);
+cf_wave_tank *cf_wave_tank_create(const cf_wave_tank_config *config);
+void cf_wave_tank_destroy(cf_wave_tank *tank);
+
+typedef struct cf_wave {
+    double height, period;
+    double phase; /* 0 puts a crest at x = 0 when t = 0 */
+    double ramp;  /* time over which the wave grows */
+} cf_wave;
+
+/* A regular wave of Stokes order 1 or 2. `developed` = 1 starts with the wave already in
+ * the whole tank. */
+int cf_wave_tank_set_wave(cf_wave_tank *tank, const cf_wave *wave, int order, int developed);
+/* An irregular sea: the sum of `count` linear waves. */
+int cf_wave_tank_set_irregular_waves(cf_wave_tank *tank, const cf_wave *waves, int count,
+                                     int developed);
+/* Lengths of the bands that make and absorb waves, and their pull per second. */
+int cf_wave_tank_set_zones(cf_wave_tank *tank, double ends, double side, double rate);
+
+/* Motions a body is free to make; combine with |. */
+enum {
+    CF_FREE_X = 1,
+    CF_FREE_Y = 2,
+    CF_FREE_Z = 4,
+    CF_FREE_ROTATION_X = 8,
+    CF_FREE_ROTATION_Y = 16,
+    CF_FREE_ROTATION_Z = 32
+};
+typedef struct cf_body {
+    double mass;
+    double inertia[3];  /* principal moments about the body's axes */
+    double position[3]; /* of the centre of mass */
+    int free;           /* CF_FREE_* */
+} cf_body;
+
+/* A body of revolution about the vertical axis. `profile` holds `count` pairs (radius,
+ * height above the centre of mass), from one end to the other. */
+int cf_wave_tank_add_body_profile(cf_wave_tank *tank, const double *profile, int count,
+                                  const cf_body *body);
+/* A body from a mesh file in metres, with its centre of mass at the origin. Needs a build
+ * with geometry support (see cf_geometry_available). */
+int cf_wave_tank_add_body_mesh(cf_wave_tank *tank, const char *path, const cf_body *body);
+
+typedef struct cf_body_state {
+    double position[3];
+    double orientation[4]; /* unit quaternion w, x, y, z */
+    double velocity[3];
+    double angular_velocity[3];
+    double force[3];  /* of the water in the last step, including buoyancy */
+    double torque[3]; /* about the centre of mass */
+} cf_body_state;
+int cf_wave_tank_body_state(const cf_wave_tank *tank, cf_body_state *out);
+
+/* Called once per step from the thread that runs the tank. Write the force and torque on
+ * the body besides water and weight; both are zero on entry. */
+typedef void (*cf_external_force)(double time, const cf_body_state *state, double force[3],
+                                  double torque[3], void *user);
+int cf_wave_tank_set_external_force(cf_wave_tank *tank, cf_external_force force, void *user);
+
+int cf_wave_tank_run(cf_wave_tank *tank, int64_t steps);
+double cf_wave_tank_time(const cf_wave_tank *tank);
+void cf_wave_tank_dims(const cf_wave_tank *tank, int64_t out_dims[3]);
+/* Height of the water above the bed: nx * ny values, out[x * ny + y]. */
+int cf_wave_tank_surface_height(cf_wave_tank *tank, double *out);
+/* Mass of water in the simulated part, or NaN on failure. */
+double cf_wave_tank_water_mass(cf_wave_tank *tank);
+/* A hint if the settings may give poor results, else "". Valid until the next call. */
+const char *cf_wave_tank_warning(cf_wave_tank *tank);
+
+/* Write fill level, pressure, velocity and body as VTK, every `stride` cells between the
+ * corners `low` and `high`. Either corner may be NULL, for the edge of the tank. */
+int cf_wave_tank_write_vtk(cf_wave_tank *tank, const char *path, const double *low,
+                           const double *high, int stride);
+/* Save the whole state to a NumPy .npz, or continue from one in a tank set up the same
+ * way. The run then continues bit for bit. */
+int cf_wave_tank_save_checkpoint(cf_wave_tank *tank, const char *path);
+int cf_wave_tank_load_checkpoint(cf_wave_tank *tank, const char *path);
+
 #ifdef __cplusplus
 }
 #endif
