@@ -1,7 +1,7 @@
 # Getting started
 
-The foundational MVP is implemented and Palabos-validated (see the
-[feature table](../README.md#-feature-status)).
+Build the library, run its tests and try a first simulation. To explore the solvers without
+writing code, build the [studio](studio.md).
 
 ## Prerequisites
 
@@ -9,6 +9,9 @@ The foundational MVP is implemented and Palabos-validated (see the
 - **CMake ≥ 3.24**.
 - **NumPP** — auto-fetched by the build (pinned tag) if not already installed; no manual
   checkout required. For a pinned local install instead, run `scripts/bootstrap_deps.sh`.
+- On Linux with GCC, **TBB** (`libtbb-dev`) for multithreading. Pass
+  `-DCMAKE_EXE_LINKER_FLAGS="-Wl,--no-as-needed -ltbb"` and the same for
+  `CMAKE_SHARED_LINKER_FLAGS` when configuring, or use `just`, which does so for you.
 - No MPI, and no generic third-party math libraries, are required.
 
 ## Build (CPU backend, default)
@@ -96,8 +99,10 @@ against a stored Palabos reference within a documented tolerance. See
   (scikit-build-core + CMake, NumPP fetched and statically linked), so the wheel is
   self-contained; `import cyberfluids` then works anywhere. Fields return as NumPy arrays. For
   in-repo development against the build tree instead, use `PYTHONPATH=bindings/python`.
+- **Rust:** depend on `bindings/rust`, which links to the library in `build/`. See
+  [the Rust page](api/rust.md).
 - **Swift:** `swift run --package-path bindings/swift … cavity-demo` (see
-  [`bindings/README.md`](../bindings/README.md) for flags).
+  [the Swift page](api/swift.md) for flags).
 
 ## Mobile targets (planned)
 

@@ -17,7 +17,7 @@ Legend: ✅ implemented · 🟡 partial (MVP subset) · 📋 planned.
 | [Hardware backends](../openspec/specs/hardware-backends/spec.md) | CPU `par_unseq`; optional CUDA / Metal / OpenCL / SYCL; no MPI | ✅ CPU · CUDA · OpenCL (D3Q19 wind tunnel, validated ~1e-5 vs fp64 oracle) · Metal (D2Q9 cavity); SYCL planned |
 | [Physical models](../openspec/specs/physical-models/spec.md) | Navier-Stokes, Shan-Chen multiphase, porous media, thermal | ✅ Navier-Stokes · Shan-Chen multiphase (single + multi-component) · thermal Boussinesq · porous media (partial bounce-back) |
 | [Geometry & I/O](../openspec/specs/geometry-and-io/spec.md) | STL import + voxelization, VTK output, checkpoint/restart | ✅ VTK + checkpoint/restart + centerline CSV + STL/OBJ import & voxelization (CyberMeshGenerator) |
-| [Language bindings](../openspec/specs/language-bindings/spec.md) | Python (NumPy interop) and Swift | ✅ Both, over a shared C ABI; zero-copy DLPack; 3D wind-tunnel binding |
+| [Language bindings](../openspec/specs/language-bindings/spec.md) | Python (NumPy interop), Rust and Swift | ✅ Python, Rust and Swift over a shared C ABI; zero-copy DLPack; Rust covers every scenario |
 | [Platform support](../openspec/specs/platform-support/spec.md) | Desktop/server, iOS/iPadOS, Android NDK | 🟡 desktop/server (mobile toolchains planned) |
 | [Oracle validation](../openspec/specs/oracle-validation/spec.md) | Regression vs Palabos within a documented tolerance | ✅ 2D + 3D lid-driven cavity vs Palabos (~0.8% RMS of U) |
 | [Consumability](../openspec/specs/consumability/spec.md) | Usable-by-others readiness rubric (install, packaging, CI, versioning, governance) | ✅ find_package + pip wheel + zero-setup build + CI + governance files |
@@ -25,7 +25,8 @@ Legend: ✅ implemented · 🟡 partial (MVP subset) · 📋 planned.
 ## What is implemented
 
 Each capability is delivered as its own OpenSpec change (see
-[`openspec/changes/archive/`](../openspec/changes/archive)); **36/36 tests pass**.
+[`openspec/changes/archive/`](../openspec/changes/archive)).
+CTest runs a regression test for each.
 
 - **Dynamics & stencils:** D2Q9 / D3Q19 / D3Q27 / D2Q5 / D3Q7; BGK, TRT, MRT (2D + 3D),
   regularized, and forced (Guo) collision; per-cell external force / advection-velocity fields.
@@ -35,7 +36,8 @@ Each capability is delivered as its own OpenSpec change (see
 - **Geometry & I/O:** STL/OBJ import + voxelization (CyberMeshGenerator), off-lattice no-slip via
   partial bounce-back, VTK output, and bit-exact checkpoint/restart.
 - **Solvers & bindings:** a 3D wind tunnel (external flow past an imported mesh), driven from Python
-  with zero-copy DLPack interop and VTK export; Python + Swift over a shared C ABI.
+  with zero-copy DLPack interop and VTK export; Python, Rust and Swift over a shared
+  C ABI; a [desktop studio](studio.md) to run and validate every solver interactively.
 - **Backends & validation:** CPU (`par_unseq` + serial fallback), CUDA and OpenCL (D3Q19
   wind-tunnel device kernels, ~30× the parallel CPU on an RTX 5060 — see
   [benchmarks](benchmarks.md)), and Metal (Apple Silicon); a 2D + 3D Palabos oracle; a GitHub

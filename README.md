@@ -5,12 +5,12 @@
 **A next-generation, zero-legacy Computational Fluid Dynamics engine — the Lattice Boltzmann Method in pure, modern C++20.**
 
 ![status](https://img.shields.io/badge/status-alpha-orange)
-![tests](https://img.shields.io/badge/tests-36%2F36%20passing-brightgreen)
+![docs](https://img.shields.io/badge/docs-cyberdynecorp.github.io-informational)
 ![oracle](https://img.shields.io/badge/Palabos%20oracle-~0.8%25%20RMS-brightgreen)
 ![C++](https://img.shields.io/badge/C%2B%2B-20-blue)
 ![backends](https://img.shields.io/badge/backends-CPU%20%7C%20CUDA%20%7C%20Metal%20%7C%20OpenCL%2FSYCL-informational)
 ![platforms](https://img.shields.io/badge/platforms-desktop%20%7C%20iOS%20%7C%20Android-success)
-![bindings](https://img.shields.io/badge/bindings-Python%20%7C%20Swift-yellow)
+![bindings](https://img.shields.io/badge/bindings-Python%20%7C%20Rust%20%7C%20Swift-yellow)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 </div>
@@ -31,7 +31,7 @@ MPI** and **no generic third-party math libraries**.
 > **Status: alpha — foundational MVP implemented and Palabos-validated.** Built spec-first
 > with [OpenSpec](https://openspec.dev); the full target contract lives in
 > [`openspec/specs/`](openspec/specs). The
-> [`bootstrap-cyberfluids-core`](openspec/changes/bootstrap-cyberfluids-core) change delivers
+> [`bootstrap-cyberfluids-core`](openspec/changes/archive/2026-07-04-bootstrap-cyberfluids-core) change delivers
 > a working slice: D2Q9/D3Q19 descriptors, BGK collision, streaming, bounce-back + Zou/He +
 > periodic boundaries, a CPU (`std::execution`) backend, 2D/3D lid-driven cavities, Python +
 > Swift bindings, and a Palabos oracle regression test. The examples below use the **real
@@ -55,6 +55,20 @@ python examples/wind_tunnel.py --stl your_model.stl --resolution 48 --out car.vt
 # open car.vtk in ParaView → Contour on 'solid' (body) + Stream Tracer on 'velocity'
 ```
 
+### Cyberfluids Studio
+
+![Thermal convection in Cyberfluids Studio](docs/images/studio/convection.webp)
+
+A desktop application, written in Rust with GPUI, that runs every solver interactively and checks
+the results against known solutions:
+
+```bash
+just studio            # build the library and open the studio
+just check-physics     # run the validation suite without a window
+```
+
+See the [studio guide](https://cyberdynecorp.github.io/Cyberfluids/studio/) for requirements and use.
+
 ## ✨ Highlights
 
 - **Zero-legacy C++20** — Concepts, Ranges, smart pointers, contiguous data. No raw owning
@@ -76,6 +90,7 @@ python examples/wind_tunnel.py --stl your_model.stl --resolution 48 --out car.vt
 flowchart TB
     subgraph BIND["Language bindings"]
         PY["Python (NumPy interop)"]
+        RS["Rust (and the studio)"]
         SW["Swift (iOS / macOS)"]
     end
 
@@ -234,8 +249,9 @@ See [`bindings/README.md`](bindings/README.md) for building and linking the bind
 
 Load a mesh, voxelize it, run external flow past it, and export a VTK for ParaView — the same
 core from either language. STL loading needs a geometry-enabled build
-(`cmake -B build -DCYBERFLUIDS_GEOMETRY=ON`, which pulls in
-[CyberMeshGenerator](https://github.com/CyberdyneCorp/CyberMeshGenerator)); the analytic-sphere
+(`cmake -B build -DCYBERFLUIDS_GEOMETRY=ON`, with a
+[CyberMeshGenerator](https://github.com/CyberdyneCorp/CyberMeshGenerator) checkout beside this
+repository); the analytic-sphere
 obstacle works in any build.
 
 #### Python
@@ -292,18 +308,22 @@ porous media, and STL geometry with off-lattice bounce-back — is implemented a
 
 ## 📚 Documentation
 
+Read it at **<https://cyberdynecorp.github.io/Cyberfluids/>**: guides for every model, how to choose
+parameters, and the API in each language. The same pages are in [`docs/`](docs/index.md).
+
 | Doc | What it covers |
 |---|---|
 | [Getting started](docs/getting-started.md) | Build, dependencies, running the oracle tests |
+| [Studio](docs/studio.md) | Running and validating every solver interactively |
+| [Models](docs/models/index.md) | A guide for each solver, with examples |
+| [API](docs/api/index.md) | C++, Python, Rust, Swift and C |
 | [Architecture](docs/architecture.md) | Layers, abstraction seams, data flow |
 | [Features](docs/features.md) | Capability-by-capability overview & status |
 | [Backends](docs/backends.md) | CPU and GPU backends, how switching works |
 | [Benchmarks](docs/benchmarks.md) | Throughput (GLUPS) reference results across backends |
 | [Oracle validation](docs/oracle-validation.md) | How Palabos is used to validate results |
-| [Bindings](bindings/README.md) | Building and using the Python and Swift bindings |
+| [Bindings](bindings/README.md) | Building and using the Python, Rust and Swift bindings |
 | [Roadmap](docs/roadmap.md) | Release milestones after the MVP |
-
-Full documentation index: [`docs/`](docs/README.md).
 
 ## 🧪 Scientific reference & oracle
 
@@ -314,7 +334,7 @@ their macroscopic fields are compared within a documented tolerance — see
 
 ## 🧭 Versioning & API stability
 
-Cyberfluids is **pre-1.0 (`0.0.x`)**: the API is still settling, and minor/patch releases may
+Cyberfluids is **pre-1.0 (`0.1.x`)**: the API is still settling, and minor/patch releases may
 carry breaking changes until `1.0`. The C ABI shared library carries a semver `SOVERSION`
 (`libcyberfluids_c.so.<major>`) so consumers can pin ABI compatibility. Notable changes are
 tracked in [CHANGELOG.md](CHANGELOG.md).

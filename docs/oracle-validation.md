@@ -3,7 +3,7 @@
 Cyberfluids uses **Palabos** as a numerical oracle: for a benchmark, identical physical
 setups run in both codes and their macroscopic fields are compared within a documented
 tolerance. Authoritative requirements are in the
-[oracle-validation spec](../openspec/changes/bootstrap-cyberfluids-core/specs/oracle-validation/spec.md).
+[oracle-validation spec](../openspec/specs/oracle-validation/spec.md).
 
 ## Why an oracle
 
@@ -28,14 +28,13 @@ flowchart LR
 - **Offline comparison.** Palabos produces reference fields once; Cyberfluids compares
   in-process. This keeps the Cyberfluids test build free of Palabos and MPI.
 - **Documented tolerance.** Comparison uses explicit absolute/relative tolerances on velocity
-  and density over the full field and the cavity centerlines. Starting point: L∞ ≤ 1e-3
-  (lattice units) at matched steps, tightened as the implementation matures.
+  along the cavity centerlines, as fractions of the lid speed (values below).
 - **Reproducibility.** Parameters, tolerances, and the Palabos revision are recorded so a
   failure is attributable to a specific change.
 
 ## First benchmark (implemented)
 
-The [`bootstrap-cyberfluids-core`](../openspec/changes/bootstrap-cyberfluids-core) change
+The [`bootstrap-cyberfluids-core`](../openspec/changes/archive/2026-07-04-bootstrap-cyberfluids-core) change
 validates a **2D lid-driven cavity** (D2Q9, BGK, 64×64, `omega=1/0.6`, `U=0.05`, Re≈96,
 40 000 steps) against Palabos `4127697`.
 
@@ -48,5 +47,11 @@ validates a **2D lid-driven cavity** (D2Q9, BGK, 64×64, `omega=1/0.6`, `U=0.05`
   test build. See [`tests/oracle/README.md`](../tests/oracle/README.md) for parameters and
   how to regenerate the reference.
 
-A 3D (D3Q19) oracle reference is a follow-up. Local Palabos checkout used:
-`/Users/leonardoaraujo/work/palabos`.
+## 3D cavity (implemented)
+
+`tests/test_oracle_cavity3d.cpp` repeats the comparison for the 3D cavity (D3Q19, BGK, 20³,
+`omega=1/0.6`, `U=0.05`, 8 000 steps). The grid is coarser, so the difference between the two lid
+treatments weighs more: **L∞ ≈ 0.13** and **L2 ≈ 0.018** of the lid speed, against tolerances of
+0.16 and 0.03.
+
+Both comparisons also run in the [studio](studio.md#validate).

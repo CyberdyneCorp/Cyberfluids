@@ -1,0 +1,21 @@
+# Run from the repository root: doxygen docs/Doxyfile (writes site/cpp).
+PROJECT_NAME           = Cyberfluids
+PROJECT_BRIEF          = "C++ class reference"
+INPUT                  = include/cyberfluids
+FILE_PATTERNS          = *.hpp *.h
+EXCLUDE                = include/cyberfluids/interop/dlpack.h
+RECURSIVE              = YES
+STRIP_FROM_PATH        = include
+STRIP_FROM_INC_PATH    = include
+OUTPUT_DIRECTORY       = site
+HTML_OUTPUT            = cpp
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+EXTRACT_ALL            = YES
+JAVADOC_AUTOBRIEF      = YES
+MARKDOWN_SUPPORT       = YES
+PREDEFINED             = __cplusplus=202002L
+HAVE_DOT               = NO
+HTML_COLORSTYLE        = TOGGLE
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
