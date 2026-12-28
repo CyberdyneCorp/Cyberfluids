@@ -257,14 +257,18 @@ private:
     }
     /// Where a link from the fluid cell at `from` meets the surface. Halving the interval is
     /// needed near edges, where the two ends of the link are closest to different faces and
-    /// `linkFraction` is far off.
+    /// `linkFraction` is far off. Interpolating at the end keeps the result continuous.
     double wallFraction(const Vec3& from, const Vec3& link) const {
         double outside = 0, inside = 1;
-        for (int k = 0; k < 7; ++k) {
+        double phiOutside = distance(from), phiInside = distance(along(from, link, 1));
+        if (!(phiOutside > 0 && phiInside < 0)) return 0.5;
+        for (int k = 0; k < 5; ++k) {
             const double middle = 0.5 * (outside + inside);
-            (distance(along(from, link, middle)) < 0 ? inside : outside) = middle;
+            const double phi = distance(along(from, link, middle));
+            (phi < 0 ? inside : outside) = middle;
+            (phi < 0 ? phiInside : phiOutside) = phi;
         }
-        return 0.5 * (outside + inside);
+        return outside + (inside - outside) * linkFraction(phiOutside, phiInside);
     }
 
     /// Cover the cells the body moved into and fill the ones it left.
