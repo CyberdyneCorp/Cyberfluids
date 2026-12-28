@@ -13,6 +13,8 @@ carry breaking changes while the API stabilizes).
   voxelization at a given cell size.
 - **Force and torque on a body** (#12) — `boundary/momentum_exchange.hpp`, with interpolated
   bounce-back for curved walls, and `WindTunnel3D::obstacleForce()` for drag, lift and torque.
+- **Large-eddy simulation** (#12) — `SmagorinskyMRTdynamics3D` keeps D3Q19 flows stable at very low
+  viscosity.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.

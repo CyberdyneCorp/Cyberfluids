@@ -60,6 +60,32 @@ not affect the flow, which helps when \(\omega\) is close to 2.
 | MRT | `MRTdynamics`, `MRTdynamics3D` | A rate for each moment |
 | Regularized | `RegularizedBGKdynamics` | Rebuilds populations from density, velocity and stress |
 
+**Turbulence.** At high Reynolds numbers the smallest eddies do not fit on the grid, and the simulation
+becomes unstable. `SmagorinskyMRTdynamics3D` adds the viscosity those eddies would provide, in each
+cell, in proportion to how fast the fluid is being sheared there:
+
+```cpp
+#include <cstdio>
+#include <memory>
+#include <cyberfluids/dynamics/smagorinsky.hpp>
+#include <cyberfluids/solver/lid_driven_cavity.hpp>
+
+namespace cf = cyberfluids;
+using Les = cf::SmagorinskyMRTdynamics3D<double, cf::descriptors::D3Q19>;
+
+int main() {
+    const double omega = 1 / (0.5 + 3e-4);  // unstable without the turbulence model
+    cf::solver::LidDrivenCavity3D<> cavity(16, 16, 16, omega, /*lidVelocity=*/0.1);
+    auto& lattice = cavity.lattice();
+    lattice.attributeDynamics(lattice.getBoundingBox(), std::make_shared<Les>(omega));
+    cavity.run(2'000);
+    std::printf("%g\n", cavity.velocity(8, 8, 14)[0]);
+}
+```
+
+The third argument of its constructor is the Smagorinsky constant, 0.12 by default. Larger values are
+more stable and more dissipative.
+
 Further models add physics: `ForcedBGKdynamics` and `ExternalForceBGKdynamics` apply a body force
 with Guo's scheme, `PorousForcedBGKdynamics` handles [partly solid cells](models/porous.md), and
 `AdvectionDiffusionBGKdynamics` transports [temperature](models/thermal.md).

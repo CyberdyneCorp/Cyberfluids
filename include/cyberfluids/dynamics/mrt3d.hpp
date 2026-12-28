@@ -198,6 +198,14 @@ public:
     }
 
     void collide(Cell<T, Descriptor>& cell) const override {
+        collideWith(cell, [this](T, const auto&, const auto&, const auto&) { return omega_; });
+    }
+
+    /// Collide with a shear relaxation rate chosen per cell, for turbulence models.
+    /// `localOmega(rho, f, feq, source)` receives the populations, their equilibrium and
+    /// the Guo source without its prefactor.
+    template <class LocalOmega>
+    void collideWith(Cell<T, Descriptor>& cell, LocalOmega localOmega) const {
         T rho = T(0);
         Velocity jm{};
         for (int i = 0; i < q; ++i) {
@@ -228,8 +236,8 @@ public:
             src[i] = static_cast<T>(Descriptor::t[i]) * s;
         }
 
-        const std::array<T, q> s = MRTdynamics3D<T, Descriptor>::rateVector(omega_, se_, seps_,
-                                                                            sq_, spi_, sm_);
+        const std::array<T, q> s = MRTdynamics3D<T, Descriptor>::rateVector(
+            localOmega(rho, cell, feq, src), se_, seps_, sq_, spi_, sm_);
         std::array<T, q> mRelaxed{};
         for (int k = 0; k < q; ++k) {
             T m = T(0), meq = T(0), ms = T(0);
