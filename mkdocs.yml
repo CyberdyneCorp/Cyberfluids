@@ -54,6 +54,7 @@ nav:
           - Multiphase fluids: models/multiphase.md
           - Porous media: models/porous.md
           - Free surface: models/free-surface.md
+          - Waves: models/waves.md
       - Output and checkpoints: output.md
   - API:
       - api/index.md

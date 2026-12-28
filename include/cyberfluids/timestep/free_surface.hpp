@@ -30,6 +30,7 @@ class FreeSurfaceFlow {
     using Velocity = std::array<T, 3>;
 
 public:
+    using BackendType = Backend;
     static constexpr T gasDensity = T(1);
     /// How far past full or empty an interface cell goes before it is converted. Stops
     /// cells from switching back and forth.
@@ -75,6 +76,22 @@ public:
         collide();
         stream();
         convertCells();
+    }
+
+    /// Move the state of a wet cell a fraction `weight` of the way to the equilibrium of the
+    /// given density and velocity.
+    void relax(std::int64_t c, T weight, T rho, const Velocity& u) {
+        const Velocity bare = withoutHalfForce(rho, u);
+        const T uSqr = bare[0] * bare[0] + bare[1] * bare[1] + bare[2] * bare[2];
+        for (int i = 0; i < D::q; ++i)
+            f_(i, c) += weight * (dyn_.computeEquilibrium(i, rho, bare, uSqr) - f_(i, c));
+        const T fill = surface_.flags[c] == CellFlag::Fluid ? T(1) : fillData()[c];
+        setMass(c, fill * density(c), density(c));
+    }
+    /// Fill an interface cell by a further `fraction` of its volume, or drain it.
+    void addWater(std::int64_t c, T fraction) {
+        const T rho = density(c);
+        setMass(c, massData()[c] + fraction * rho, rho);
     }
 
     const boundary::Domain& domain() const { return domain_; }
@@ -130,9 +147,13 @@ private:
         for (int a = 0; a < 3; ++a) u[a] = (u[a] + halfForce * dyn_.force()[a]) / rho;
         return u;
     }
-    /// Equilibrium populations whose velocity, including the half force, is `u`.
-    void setEquilibrium(std::int64_t c, T rho, Velocity u) {
+    Velocity withoutHalfForce(T rho, Velocity u) const {
         for (int a = 0; a < 3; ++a) u[a] -= T(0.5) * dyn_.force()[a] / rho;
+        return u;
+    }
+    /// Equilibrium populations whose velocity, including the half force, is `u`.
+    void setEquilibrium(std::int64_t c, T rho, const Velocity& velocity) {
+        const Velocity u = withoutHalfForce(rho, velocity);
         const T uSqr = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
         for (int i = 0; i < D::q; ++i) f_(i, c) = dyn_.computeEquilibrium(i, rho, u, uSqr);
     }

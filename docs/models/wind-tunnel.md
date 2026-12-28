@@ -100,6 +100,29 @@ The sides are held at the inflow speed, so an obstacle that fills too much of th
 speeds up the flow around it. Leave at least one obstacle size on each side, and two or three
 behind it for the wake.
 
+## Wind profiles and gusts
+
+In C++, `setInflow` replaces the uniform inflow by a function of position and step number:
+
+```cpp
+#include <array>
+#include <cstdint>
+#include <cstdio>
+#include <cyberfluids/solver/wind_tunnel3d.hpp>
+
+int main() {
+    cyberfluids::solver::WindTunnel3D<> tunnel(24, 8, 16, /*omega=*/1.5, /*uIn=*/0.05);
+    tunnel.setInflow([](auto, auto, std::int64_t z, std::int64_t) {
+        return std::array<double, 3>{0.02 + 0.002 * double(z), 0, 0};
+    });
+    tunnel.run(1000);
+    std::printf("%.3f near the floor, %.3f near the top\n", tunnel.velocity(12, 4, 2)[0],
+                tunnel.velocity(12, 4, 13)[0]);
+}
+```
+
+It applies to the inlet and the four sides. The function is called from several threads.
+
 ## Drag and lift
 
 In C++, `obstacleForce()` returns the force on the obstacle during the last step, in lattice units:
