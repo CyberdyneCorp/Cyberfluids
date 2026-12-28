@@ -29,3 +29,8 @@ Initializers return `nil` when the arguments are invalid.
 | `run(steps:)`, `step()` | `run(steps:)`, `setSphere(cx:cy:cz:radius:)` |
 | `velocity()`, `density()` | `velocity()`, `solid()`, `writeVTK(_:)` |
 | | `omegaForReynolds(inflow:lChar:re:)`, `geometryAvailable()` |
+
+`WaveTank` is a [wave tank](../models/wave-tank.md) in SI units. Its calls throw `WaveTankError`:
+`init(size:depth:dx:dt:symmetryY:density:)`, `setWaves`, `setZones`, `addBody(profile:...)`,
+`addBody(mesh:...)`, `setExternalForce`, `run(seconds:)`, `bodyState()`, `surfaceHeight()`,
+`writeVTK(_:stride:)`, `saveCheckpoint(_:)` and `loadCheckpoint(_:)`.

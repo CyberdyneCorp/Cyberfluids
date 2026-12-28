@@ -73,3 +73,6 @@ parameters continues the run exactly, bit for bit.
 The file holds neither the parameters nor the step count. Loading into a grid of a different shape
 fails. Thermal convection, two-fluid mixtures and wind tunnels on a GPU cannot be checkpointed through
 Rust, C or the studio.
+
+A [wave tank](models/wave-tank.md) has more state than its populations, so it saves a `.npz` file with
+its own `save_checkpoint`.

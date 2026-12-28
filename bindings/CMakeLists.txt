@@ -24,6 +24,12 @@ if(CYBERFLUIDS_PYTHON3)
                 "CYBERFLUIDS_LIBRARY=$<TARGET_FILE:cyberfluids_c>"
                 "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python"
                 ${CYBERFLUIDS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/python/test_wind_tunnel.py)
+
+        add_test(NAME python_wave_tank
+            COMMAND ${CMAKE_COMMAND} -E env
+                "CYBERFLUIDS_LIBRARY=$<TARGET_FILE:cyberfluids_c>"
+                "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python"
+                ${CYBERFLUIDS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/python/test_wave_tank.py)
     else()
         message(STATUS "Cyberfluids: numpy not available; skipping Python binding test")
     endif()

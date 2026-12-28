@@ -67,7 +67,7 @@ surface and a moving rigid body, one step at a time:
 - [x] Free surface
 - [x] Making and absorbing waves
 - [x] Moving body
-- [ ] `WaveTank3D`, bindings and output
+- [x] `WaveTank3D`, bindings and output
 - [ ] GPU backends
 
 ## Beyond the milestones

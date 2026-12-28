@@ -4,11 +4,12 @@ The header [`cyberfluids/capi.h`](../../include/cyberfluids/capi.h) documents ev
 against `cyberfluids_c`. Use this interface to call the engine from C or to write a binding for another
 language.
 
-There are two groups of functions:
+There are three groups of functions:
 
 - `cf_sim_*` works with every solver through one kind of handle, which describes its own fields and
   diagnostics. Prefer it for new code.
-- `cf_cavity2d_*` and `cf_wind_tunnel_*` belong to one solver each. The Python and Swift bindings use
+- `cf_wave_tank_*` is the [wave tank](../models/wave-tank.md) with a floating body, in SI units.
+- `cf_cavity2d_*` and `cf_wind_tunnel_*` also belong to one solver each. The Python and Swift bindings use
   them.
 
 ```c

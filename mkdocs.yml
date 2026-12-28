@@ -56,6 +56,7 @@ nav:
           - Free surface: models/free-surface.md
           - Waves: models/waves.md
           - Floating bodies: models/floating-body.md
+          - Wave tank: models/wave-tank.md
       - Output and checkpoints: output.md
   - API:
       - api/index.md

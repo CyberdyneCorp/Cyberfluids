@@ -22,6 +22,9 @@ carry breaking changes while the API stabilizes).
   varies in space and time.
 - **Floating bodies** (#12) — `MovingBody` couples a rigid body to the free surface in both
   directions, with a choice of free motions and outside forces.
+- **Wave tank** (#12) — `WaveTank3D` puts the free surface, waves and a floating body together in SI
+  units, with checkpoints, partial VTK output, a C interface (`cf_wave_tank_*`) and `WaveTank` in
+  Python and Swift.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.

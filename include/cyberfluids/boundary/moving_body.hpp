@@ -46,6 +46,13 @@ public:
     /// mass. For a floating body it includes buoyancy but not the body's weight.
     const physics::Wrench& waterForce() const { return water_; }
 
+    /// Continue from a saved state. `water` is the `waterForce()` of the last step.
+    void resume(const physics::RigidState& state, const physics::Wrench& water) {
+        state_ = state;
+        water_ = water;
+        started_ = true;
+    }
+
     /// Signed distance from `point` to the surface of the body, negative inside.
     double distance(const Vec3& point) const {
         const Vec3 local = state_.toBody({point[0] - state_.position[0],

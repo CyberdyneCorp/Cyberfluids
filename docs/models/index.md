@@ -14,6 +14,7 @@ and read the fields.
 | [Liquid and vapour](multiphase.md#liquid-and-vapour) | `ShanChen2D` | | yes | |
 | [Two fluids](multiphase.md#two-immiscible-fluids) | `MultiComponentShanChen2D` | | yes | |
 | [Porous medium](porous.md) | `PorousBox2D` | | yes | |
+| [Wave tank](wave-tank.md) | `WaveTank3D` | yes | | yes |
 | [Free surface](free-surface.md) | `FreeSurfaceFlow` | | | |
 
 `FreeSurfaceFlow` is a building block rather than a solver class: it has `step` instead of `run`.
