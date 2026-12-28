@@ -17,6 +17,7 @@
 #include "cyberfluids/core/flags.hpp"
 #include "cyberfluids/core/units.hpp"
 #include "cyberfluids/boundary/free_slip.hpp"
+#include "cyberfluids/boundary/momentum_exchange.hpp"
 #include "cyberfluids/core/external_traits.hpp"
 #include "cyberfluids/core/external.hpp"
 #include "cyberfluids/core/lattice.hpp"

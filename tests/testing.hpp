@@ -24,7 +24,7 @@ inline int failures = 0;
     do {                                                                   \
         const double _cf_d = std::fabs(static_cast<double>(a) -            \
                                        static_cast<double>(b));            \
-        if (_cf_d > (tol)) {                                               \
+        if (!(_cf_d <= (tol))) { /* a NaN fails too */                     \
             ++cftest::failures;                                            \
             std::printf("FAIL %s:%d: |%g - %g| = %g > %g\n", __FILE__,     \
                         __LINE__, static_cast<double>(a),                  \

@@ -100,6 +100,32 @@ The sides are held at the inflow speed, so an obstacle that fills too much of th
 speeds up the flow around it. Leave at least one obstacle size on each side, and two or three
 behind it for the wake.
 
+## Drag and lift
+
+In C++, `obstacleForce()` returns the force on the obstacle during the last step, in lattice units:
+
+```cpp
+#include <cstdio>
+#include <cyberfluids/solver/wind_tunnel3d.hpp>
+
+int main() {
+    using Tunnel = cyberfluids::solver::WindTunnel3D<>;
+    const double diameter = 12, inflow = 0.05;
+    Tunnel tunnel(64, 36, 36, Tunnel::omegaForReynolds(inflow, diameter, /*re=*/50), inflow);
+    tunnel.setObstacleSphere(18, 18, 18, diameter / 2);
+    tunnel.run(1'000);
+
+    const auto wrench = tunnel.obstacleForce(/*about=*/{18, 18, 18});
+    const double area = 3.14159 / 4 * diameter * diameter;
+    const double scale = 0.5 * inflow * inflow * area;
+    std::printf("drag %.3f, lift %.3f\n", wrench.force[0] / scale, wrench.force[2] / scale);
+}
+```
+
+`wrench.torque` is the torque about the given point. The force is exact once the flow is steady. Drag
+converges slowly with resolution: at Re = 100 a sphere needs about 12 cells across to come within 5%,
+in a domain 16 diameters wide. Narrow tunnels like this one add drag of their own.
+
 ## Running on a GPU
 
 The wind tunnel also runs on [CUDA and OpenCL](../backends.md), in single precision. From Rust and C,
