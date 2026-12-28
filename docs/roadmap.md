@@ -65,7 +65,7 @@ surface and a moving rigid body, one step at a time:
 - [x] Force and torque on a body
 - [x] Turbulence model (LES) for low viscosity
 - [x] Free surface
-- [ ] Making and absorbing waves
+- [x] Making and absorbing waves
 - [ ] Moving body
 - [ ] `WaveTank3D`, bindings and output
 - [ ] GPU backends

@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -26,7 +27,8 @@ namespace cyberfluids::solver {
 /// `ns=1` cells are no-slip (node bounce-back) with no extra boundary code. Flow
 /// is driven by a far-field free-stream: the inlet (x=0) and the four transverse
 /// walls (y and z extremes) are held at the equilibrium of `u=(Uin,0,0), rho=1`
-/// every step (a stable velocity+density Dirichlet far field), and the outlet
+/// every step (a stable velocity+density Dirichlet far field), or at a velocity that varies
+/// in space and time (setInflow), and the outlet
 /// (x=nx-1) is a zero-gradient copy of its upstream neighbour. Interior cells use
 /// an ordinary pull-stream. Write the result to VTK for ParaView streamlines.
 ///
@@ -109,11 +111,19 @@ public:
                 }
     }
 
+    /// Velocity of the incoming fluid at cell (x, y, z) after `step` steps in total.
+    using Inflow = std::function<std::array<T, 3>(std::int64_t x, std::int64_t y,
+                                                  std::int64_t z, std::int64_t step)>;
+    /// Replace the uniform inflow, for example by a wind profile or a gust. It applies to the
+    /// inlet and the four sides, and is called from several threads. Pass nullptr to go back
+    /// to uniform inflow. The fluid already inside is not changed.
+    void setInflow(Inflow inflow) { inflow_ = std::move(inflow); }
+
     void step() {
         cyberfluids::collide<Backend>(lattice_);
         streamWithBoundaries();
         std::swap(lattice_.populations(), scratch_);
-        stepped_ = true;
+        ++steps_;
     }
     void run(std::int64_t steps) {
         for (std::int64_t s = 0; s < steps; ++s) step();
@@ -144,7 +154,7 @@ public:
     /// momentum entering that region, which equals the force once the flow is steady.
     /// Zero before the first step. The obstacle should not touch the tunnel's faces.
     physics::Wrench obstacleForce(const std::array<double, 3>& about = {}) const {
-        if (!stepped_) return {};
+        if (steps_ == 0) return {};
         const auto isObstacle = [this](std::int64_t x, std::int64_t y, std::int64_t z) {
             return lattice_.externalField()(nsOffset, index(x, y, z)) > T(0);
         };
@@ -190,8 +200,7 @@ private:
     void streamWithBoundaries() {
         auto& src = lattice_.populations();
         const std::int64_t nx = nx_, ny = ny_, nz = nz_;
-        const T uSqr = uIn_ * uIn_;
-        Backend::forEachIndex(lattice_.ncells(), [&, nx, ny, nz, uSqr](std::int64_t c) {
+        Backend::forEachIndex(lattice_.ncells(), [&, nx, ny, nz](std::int64_t c) {
             const std::int64_t z = c % nz;
             const std::int64_t y = (c / nz) % ny;
             const std::int64_t x = c / (ny * nz);
@@ -209,9 +218,11 @@ private:
                 if (lattice_.externalField()(nsOffset, c) > T(0.5)) {
                     for (int i = 0; i < Base::q; ++i) scratch_(i, c) = src(i, c);
                 } else {
+                    const std::array<T, 3> u =
+                        inflow_ ? inflow_(x, y, z, steps_ + 1) : std::array<T, 3>{uIn_, T(0), T(0)};
+                    const T uSqr = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
                     for (int i = 0; i < Base::q; ++i)
-                        scratch_(i, c) =
-                            BGKdynamics<T, D>::equilibrium(i, T(1), {uIn_, T(0), T(0)}, uSqr);
+                        scratch_(i, c) = BGKdynamics<T, D>::equilibrium(i, T(1), u, uSqr);
                 }
                 return;
             }
@@ -230,7 +241,8 @@ private:
     BlockLattice3D<T, D> lattice_;
     PopulationField<T, D> scratch_;
     std::shared_ptr<Dyn> dyn_;
-    bool stepped_ = false;
+    std::int64_t steps_ = 0;
+    Inflow inflow_;
 };
 
 }  // namespace cyberfluids::solver

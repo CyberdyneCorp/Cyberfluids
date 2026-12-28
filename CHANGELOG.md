@@ -17,6 +17,9 @@ carry breaking changes while the API stabilizes).
   viscosity.
 - **Free surface** (#12) — `FreeSurfaceFlow` simulates water with a surface (volume of fluid), checked
   against still water, wave theory, the Martin & Moyce dam break and Palabos.
+- **Waves** (#12) — `StokesWave` and `IrregularSea` (`physics/waves.hpp`), and `RelaxationZones` that
+  make waves at the ends of a tank and absorb them. `WindTunnel3D::setInflow()` takes a velocity that
+  varies in space and time.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.
