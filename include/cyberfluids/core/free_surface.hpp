@@ -23,6 +23,10 @@ struct FreeSurface {
     /// Mass left over by cells that had no interface neighbour to give it to. It is
     /// spread over the whole surface in the next step.
     T unassigned = T(0);
+    /// Water that moving bodies displaced but the surface has not received yet (negative if
+    /// it received too much). It is released a little every step: a body covers whole cells
+    /// at once, and handing over their water immediately would shake the surface.
+    T displaced = T(0);
 };
 
 }  // namespace cyberfluids

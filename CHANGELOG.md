@@ -20,6 +20,8 @@ carry breaking changes while the API stabilizes).
 - **Waves** (#12) — `StokesWave` and `IrregularSea` (`physics/waves.hpp`), and `RelaxationZones` that
   make waves at the ends of a tank and absorb them. `WindTunnel3D::setInflow()` takes a velocity that
   varies in space and time.
+- **Floating bodies** (#12) — `MovingBody` couples a rigid body to the free surface in both
+  directions, with a choice of free motions and outside forces.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.

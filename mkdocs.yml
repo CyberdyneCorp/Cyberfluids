@@ -55,6 +55,7 @@ nav:
           - Porous media: models/porous.md
           - Free surface: models/free-surface.md
           - Waves: models/waves.md
+          - Floating bodies: models/floating-body.md
       - Output and checkpoints: output.md
   - API:
       - api/index.md
