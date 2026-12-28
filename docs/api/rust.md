@@ -1,12 +1,20 @@
 # Rust
 
-```toml
-[dependencies]
-cyberfluids = "0.2"
+The crate is not on crates.io. Assemble it from a clone of the repository:
+
+```bash
+scripts/package_crate.sh ../cyberfluids-crate
 ```
 
-The crate contains the C++ engine and compiles it, which needs a compiler with C++20 support. On Linux,
-install the TBB headers (`libtbb-dev` on Debian and Ubuntu) to use all cores.
+and depend on that folder:
+
+```toml
+[dependencies]
+cyberfluids = { path = "../cyberfluids-crate" }
+```
+
+The assembled crate contains the C++ engine and compiles it, which needs a compiler with C++20 support. On
+Linux, install the TBB headers (`libtbb-dev` on Debian and Ubuntu) to use all cores.
 
 ## GPU and mesh import
 
@@ -23,7 +31,7 @@ fn main() {
 }
 ```
 
-This also applies if you depend on the repository by path or Git instead of crates.io.
+This also applies if you depend on `bindings/rust` directly, by path or Git.
 
 ## Example
 

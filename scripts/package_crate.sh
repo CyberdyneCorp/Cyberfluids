@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Assemble the self-contained Rust crate: the binding plus the C++ sources of the engine
 # and of the pinned NumPP. Usage: scripts/package_crate.sh OUTPUT_DIR
-# Then, in OUTPUT_DIR: cargo test, cargo publish --dry-run, cargo publish.
+# Other projects can then depend on OUTPUT_DIR by path.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=${1:?usage: scripts/package_crate.sh OUTPUT_DIR}

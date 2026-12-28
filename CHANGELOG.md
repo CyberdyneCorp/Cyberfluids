@@ -32,8 +32,8 @@ documentation site.
   Python and Swift.
 - **Faster CPU solvers** (#12) — fields no longer re-check their type on every access, and the D3Q19
   MRT collision needs two matrix products instead of four. A wave tank runs 2 to 3 times faster.
-- **Rust crate** — the binding can be published on crates.io. It contains the C++ sources and compiles
-  them itself, without CMake.
+- **Self-contained Rust crate** — `scripts/package_crate.sh` assembles a crate that contains the C++
+  sources and compiles them itself, without CMake. It is not published on crates.io.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.

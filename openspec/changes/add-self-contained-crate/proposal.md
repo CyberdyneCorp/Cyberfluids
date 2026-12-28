@@ -2,8 +2,8 @@
 
 ## Why
 
-The Rust binding only links to a library that the user has built with CMake, so it cannot be
-published on crates.io.
+The Rust binding only links to a library that the user has built with CMake, so other
+projects cannot use it without installing the engine first.
 
 ## What Changes
 
@@ -14,4 +14,5 @@ published on crates.io.
 
 ## Non-goals
 
+- Publishing on crates.io.
 - GPU backends and mesh import in the bundled engine, and a Rust binding for the wave tank.

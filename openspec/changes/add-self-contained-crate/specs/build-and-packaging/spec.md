@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Self-contained Rust crate
-The published Rust crate SHALL contain all C++ sources it needs and compile them with only a C++20
+The Rust crate assembled by `scripts/package_crate.sh` SHALL contain all C++ sources it needs and compile them with only a C++20
 compiler, without CMake and without network access during the build.
 
 #### Scenario: Use from another project
-- **WHEN** a Rust project depends on the published crate and is built
+- **WHEN** a Rust project depends on the assembled crate and is built
 - **THEN** its program SHALL run simulations without a separately installed Cyberfluids or NumPP
 
 #### Scenario: Own library

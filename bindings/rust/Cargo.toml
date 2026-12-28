@@ -12,7 +12,8 @@ readme = "README.md"
 keywords = ["cfd", "fluid", "simulation", "lattice-boltzmann", "physics"]
 categories = ["science", "simulation"]
 links = "cyberfluids_c"
-# `vendor` holds the C++ sources. scripts/package_crate.sh adds it; publish only from there.
+publish = false
+# `vendor` holds the C++ sources. scripts/package_crate.sh adds it.
 include = ["/src", "/tests", "/vendor", "/build.rs", "/README.md", "/LICENSE"]
 
 [build-dependencies]
