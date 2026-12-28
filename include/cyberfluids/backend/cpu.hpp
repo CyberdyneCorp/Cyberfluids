@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <version>  // defines the feature-test macro checked below
 
 #include "cyberfluids/backend/counting_iterator.hpp"
 

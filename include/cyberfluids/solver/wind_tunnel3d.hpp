@@ -121,6 +121,9 @@ public:
     std::int64_t ny() const { return ny_; }
     std::int64_t nz() const { return nz_; }
 
+    /// Access the underlying lattice (e.g. for checkpoint/restart).
+    BlockLattice3D<T, D>& lattice() { return lattice_; }
+
     std::array<T, 3> velocity(std::int64_t x, std::int64_t y, std::int64_t z) {
         auto cell = lattice_.get(x, y, z);
         std::array<T, 3> u{};

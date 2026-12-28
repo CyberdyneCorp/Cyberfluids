@@ -12,6 +12,8 @@ if(CYBERFLUIDS_OPENCL AND CYBERFLUIDS_HAVE_NUMPP)
     endif()
 
     add_library(cyberfluids_opencl STATIC src/opencl/wind_tunnel_opencl.cpp)
+    # Static, but absorbed into the shared C ABI library.
+    set_target_properties(cyberfluids_opencl PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_include_directories(cyberfluids_opencl PUBLIC ${CMAKE_SOURCE_DIR}/include)
     target_compile_features(cyberfluids_opencl PUBLIC cxx_std_20)
     target_link_libraries(cyberfluids_opencl PUBLIC cyberfluids_core numpp::numpp
