@@ -7,6 +7,11 @@ carry breaking changes while the API stabilizes).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+Adds water with a free surface, ocean waves and floating bodies, a desktop studio, a Rust binding and a
+documentation site.
+
 ### Added
 - **Wave tank groundwork** (#12) — `Units` for SI conversion, `FlagField` for cell types, free-slip
   planes (`boundary/free_slip.hpp`), `Cylinder` and `RevolvedProfile` primitives, and mesh
@@ -27,6 +32,8 @@ carry breaking changes while the API stabilizes).
   Python and Swift.
 - **Faster CPU solvers** (#12) — fields no longer re-check their type on every access, and the D3Q19
   MRT collision needs two matrix products instead of four. A wave tank runs 2 to 3 times faster.
+- **Self-contained Rust crate** — `scripts/package_crate.sh` assembles a crate that contains the C++
+  sources and compiles them itself, without CMake. It is not published on crates.io.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.
@@ -97,6 +104,7 @@ scientific suite (NumPP), single-node, no MPI.
 - **Tooling** — a `justfile` (build, test, GPU, benchmark, spec), a GitHub Actions CI pipeline
   (Linux GCC + macOS Metal/Swift + OpenSpec validation), and in-repo OpenSpec specs.
 
-[Unreleased]: https://github.com/CyberdyneCorp/Cyberfluids/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/CyberdyneCorp/Cyberfluids/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/CyberdyneCorp/Cyberfluids/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CyberdyneCorp/Cyberfluids/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/CyberdyneCorp/Cyberfluids/releases/tag/v0.0.1

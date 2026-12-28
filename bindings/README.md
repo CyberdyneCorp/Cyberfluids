@@ -30,8 +30,9 @@ the built `cyberfluids_c` library on one of those paths).
 
 ## Rust
 
-A safe crate in `bindings/rust` that drives every solver through one `Simulation` type. It links to
-the library in `build/`, or in `$CYBERFLUIDS_LIB_DIR`.
+A safe crate that drives every solver through one `Simulation` type. In this repository it links to
+`libcyberfluids_c` in `build/`, or in `CYBERFLUIDS_LIB_DIR` if set. `scripts/package_crate.sh` assembles a
+crate that contains the C++ sources and compiles them itself. It is not on crates.io.
 
 ```rust
 use cyberfluids::{Axis, Collision, Setup, Simulation};

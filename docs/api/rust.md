@@ -1,23 +1,37 @@
 # Rust
 
-The crate in `bindings/rust` is not on crates.io. Depend on it by path or Git:
+The crate is not on crates.io. Assemble it from a clone of the repository:
+
+```bash
+scripts/package_crate.sh ../cyberfluids-crate
+```
+
+and depend on that folder:
 
 ```toml
 [dependencies]
-cyberfluids = { git = "https://github.com/CyberdyneCorp/Cyberfluids" }
+cyberfluids = { path = "../cyberfluids-crate" }
 ```
 
-It links to `libcyberfluids_c`, which you [build with CMake](../getting-started.md) first. The crate looks
-in the repository's `build/` folder, or in `CYBERFLUIDS_LIB_DIR` if set. For your program to find the
-library when it runs, pass the folder on in your `build.rs`:
+The assembled crate contains the C++ engine and compiles it, which needs a compiler with C++20 support. On
+Linux, install the TBB headers (`libtbb-dev` on Debian and Ubuntu) to use all cores.
+
+## GPU and mesh import
+
+The bundled engine runs on the CPU and has no mesh import. To get those, [build the
+library](../getting-started.md) with the options you need and set `CYBERFLUIDS_LIB_DIR` to its folder. For
+your program to find the library when it runs, pass the folder on in your `build.rs`:
 
 ```rust
 // build.rs
 fn main() {
-    let dir = std::env::var("DEP_CYBERFLUIDS_C_LIB_DIR").unwrap();
-    println!("cargo:rustc-link-arg=-Wl,-rpath,{dir}");
+    if let Ok(dir) = std::env::var("DEP_CYBERFLUIDS_C_LIB_DIR") {
+        println!("cargo:rustc-link-arg=-Wl,-rpath,{dir}");
+    }
 }
 ```
+
+This also applies if you depend on `bindings/rust` directly, by path or Git.
 
 ## Example
 

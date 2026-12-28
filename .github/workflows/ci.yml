@@ -116,6 +116,11 @@ jobs:
         run: cmake --build build -j
       - name: Test (Metal GPU test excluded — no guaranteed GPU on CI VM)
         run: ctest --test-dir build --output-on-failure -E 'metal_cavity'
+      - name: Self-contained Rust crate
+        run: |
+          scripts/package_crate.sh "$RUNNER_TEMP/crate"
+          cd "$RUNNER_TEMP/crate"
+          cargo test
       - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v5
@@ -171,6 +176,12 @@ jobs:
         run: |
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
+          cargo test
+      - name: Self-contained Rust crate
+        run: |
+          unset CYBERFLUIDS_LIB_DIR
+          scripts/package_crate.sh "$RUNNER_TEMP/crate"
+          cd "$RUNNER_TEMP/crate"
           cargo test
       - name: Studio
         working-directory: gui
