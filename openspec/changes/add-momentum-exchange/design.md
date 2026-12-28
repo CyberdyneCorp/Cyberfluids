@@ -9,5 +9,6 @@
 - **The wind tunnel counts every cell with a solid fraction above 0.** Partly solid cells take
   momentum too. The result is the momentum entering that region: exact in steady flow, and off by the
   region's own rate of change otherwise.
-- **Drag needs resolution.** At Re = 100 the drag error is 26%, 9% and under 5% at 6, 9 and 12 cells per
-  diameter. CI checks the first two in a small domain; `test_sphere_drag full` is the full check.
+- **Drag needs resolution.** At Re = 100 the drag error is 26% and 9% at 6 and 9 cells per
+  diameter in a small domain, which CI checks, and 3.7% at 12 cells in the full domain
+  (`test_sphere_drag full`).
