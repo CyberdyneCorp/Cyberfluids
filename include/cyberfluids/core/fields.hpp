@@ -39,12 +39,16 @@ public:
     }
 
     std::int64_t extent(int axis) const { return n_[axis]; }
+    /// The values in memory order, last coordinate fastest.
+    T* data() { return ptr(); }
+    const T* data() const { return ptr(); }
     numpp::ndarray& array() { return data_; }
     const numpp::ndarray& array() const { return data_; }
 
 private:
-    T* ptr() { return data_.typed_data<T>(); }
-    const T* ptr() const { return data_.typed_data<T>(); }
+    // Unchecked for speed; see PopulationField.
+    T* ptr() { return reinterpret_cast<T*>(data_.bytes()); }
+    const T* ptr() const { return reinterpret_cast<const T*>(data_.bytes()); }
 
     std::array<std::int64_t, Dim> n_;
     numpp::ndarray data_;
@@ -89,8 +93,9 @@ public:
     const numpp::ndarray& array() const { return data_; }
 
 private:
-    T* ptr() { return data_.typed_data<T>(); }
-    const T* ptr() const { return data_.typed_data<T>(); }
+    // Unchecked for speed; see PopulationField.
+    T* ptr() { return reinterpret_cast<T*>(data_.bytes()); }
+    const T* ptr() const { return reinterpret_cast<const T*>(data_.bytes()); }
 
     std::array<std::int64_t, Dim> n_;
     numpp::ndarray data_;

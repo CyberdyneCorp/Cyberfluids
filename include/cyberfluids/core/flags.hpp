@@ -41,13 +41,13 @@ public:
     }
 
     CellFlag operator[](std::int64_t c) const {
-        return static_cast<CellFlag>(data_.typed_data<std::uint8_t>()[c]);
+        return static_cast<CellFlag>(bytes()[c]);
     }
     CellFlag operator()(std::int64_t x, std::int64_t y, std::int64_t z) const {
         return (*this)[index(x, y, z)];
     }
     void set(std::int64_t c, CellFlag f) {
-        data_.typed_data<std::uint8_t>()[c] = static_cast<std::uint8_t>(f);
+        bytes()[c] = static_cast<std::uint8_t>(f);
     }
     void set(std::int64_t x, std::int64_t y, std::int64_t z, CellFlag f) { set(index(x, y, z), f); }
 
@@ -60,6 +60,12 @@ public:
     const numpp::ndarray& array() const { return data_; }
 
 private:
+    // Unchecked for speed; see PopulationField.
+    std::uint8_t* bytes() { return reinterpret_cast<std::uint8_t*>(data_.bytes()); }
+    const std::uint8_t* bytes() const {
+        return reinterpret_cast<const std::uint8_t*>(data_.bytes());
+    }
+
     std::array<std::int64_t, 3> n_;
     numpp::ndarray data_;
 };
