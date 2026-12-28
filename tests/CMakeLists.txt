@@ -1,7 +1,8 @@
 # Dependency-free unit tests, run via CTest. Each test is a small executable
 # that returns the number of failed checks (0 == pass).
 
-foreach(_t descriptors backend cpu_backend_header vtk_writer)
+foreach(_t descriptors backend cpu_backend_header vtk_writer units
+           primitives)
     add_executable(test_${_t} test_${_t}.cpp)
     target_link_libraries(test_${_t} PRIVATE cyberfluids_core)
     target_include_directories(test_${_t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -14,7 +15,7 @@ if(CYBERFLUIDS_HAVE_NUMPP)
                external external_force advection_diffusion ad_coupling
                buoyancy thermal_conduction rayleigh_benard shan_chen shan_chen_laplace
                multi_component_shan_chen checkpoint porous mrt3d dlpack
-               voxelize_sphere geometry_poiseuille wind_tunnel)
+               voxelize_sphere geometry_poiseuille wind_tunnel flags free_slip)
         add_executable(test_${_t} test_${_t}.cpp)
         target_link_libraries(test_${_t} PRIVATE cyberfluids_core numpp::numpp)
         target_include_directories(test_${_t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

@@ -70,6 +70,25 @@ Choose the real length \(L_p\) and speed \(U_p\) that correspond to \(L\) cells 
 Multiply lattice speeds by \(\Delta x/\Delta t\), times by \(\Delta t\), and viscosities by
 \(\Delta x^2/\Delta t\).
 
+In C++, `Units` does this for you:
+
+```cpp
+#include <cstdio>
+#include <cyberfluids/core/units.hpp>
+
+int main() {
+    const cyberfluids::Units units{.dx = 0.2, .dt = 1e-3, .rho = 1025};  // m, s, kg/m^3
+    const double gravity = units.toAcceleration(9.81);  // lattice units, for a solver
+    std::printf("gravity %.3g, Mach %.3f\n", gravity, units.mach(1.5));
+    if (const auto warning = units.compressibilityWarning(/*depth=*/13.6))
+        std::printf("%s\n", warning->c_str());
+}
+```
+
+`to...` functions convert from SI to lattice units and `from...` functions convert back. Under gravity,
+the time step also has to be short enough for deep water not to be compressed;
+`compressibilityWarning` checks that.
+
 ## When it goes wrong
 
 | Symptom | Likely cause |

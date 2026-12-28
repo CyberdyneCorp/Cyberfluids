@@ -8,6 +8,9 @@ carry breaking changes while the API stabilizes).
 ## [Unreleased]
 
 ### Added
+- **Wave tank groundwork** (#12) — `Units` for SI conversion, `FlagField` for cell types, free-slip
+  planes (`boundary/free_slip.hpp`), `Cylinder` and `RevolvedProfile` primitives, and mesh
+  voxelization at a given cell size.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.

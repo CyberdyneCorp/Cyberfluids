@@ -72,6 +72,10 @@ The mesh is converted to
 solid cells, with `resolution` cells along its longest side. The mesh must be closed, and is not
 rotated: it should face the flow along *x*.
 
+In C++, `geometry::loadAndVoxelize` also accepts the cell size itself, as in
+`loadAndVoxelize("hull.stl", {.spacing = 0.1})`, and `geometry::voxelizeImplicit` builds spheres, slabs,
+cylinders and bodies of revolution without a mesh file.
+
 ```python
 import cyberfluids as cf
 
