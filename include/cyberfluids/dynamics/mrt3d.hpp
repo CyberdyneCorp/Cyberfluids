@@ -46,8 +46,36 @@ inline constexpr std::array<int, 19> norm = {19,   2394, 252, 10, 40, 10, 40,
                                              10,   40,   36,  72, 12, 24, 4,
                                              4,    4,    8,   8,  8};
 
-/// Indices of the second-order deviatoric-stress moments, which relax at omega
-/// to set the shear viscosity: 3pxx, pww, pxy, pyz, pxz.
+/// M by columns, and M^-1 = M^T diag(1/norm) by rows of M. In both, the inner index runs
+/// over contiguous memory, which lets the compiler vectorize the products below.
+template <class T>
+inline constexpr auto columns = [] {
+    std::array<std::array<T, 19>, 19> m{};
+    for (int k = 0; k < 19; ++k)
+        for (int i = 0; i < 19; ++i) m[i][k] = static_cast<T>(M[k][i]);
+    return m;
+}();
+template <class T>
+inline constexpr auto inverse = [] {
+    std::array<std::array<T, 19>, 19> m{};
+    for (int k = 0; k < 19; ++k)
+        for (int i = 0; i < 19; ++i) m[k][i] = static_cast<T>(M[k][i]) / static_cast<T>(norm[k]);
+    return m;
+}();
+
+/// M^-1 diag(rates) M n: the change of the populations when each moment of `n` relaxes at
+/// its own rate.
+template <class T>
+std::array<T, 19> relaxed(const std::array<T, 19>& n, const std::array<T, 19>& rates) {
+    std::array<T, 19> moments{}, change{};
+    for (int i = 0; i < 19; ++i)
+        for (int k = 0; k < 19; ++k) moments[k] += columns<T>[i][k] * n[i];
+    for (int k = 0; k < 19; ++k) {
+        const T moment = rates[k] * moments[k];
+        for (int i = 0; i < 19; ++i) change[i] += inverse<T>[k][i] * moment;
+    }
+    return change;
+}
 }  // namespace detail::mrt3d
 
 /// Multiple-relaxation-time (MRT) collision for D3Q19. Mirrors the D2Q9
@@ -110,21 +138,12 @@ public:
         Velocity u{jm[0] * invRho, jm[1] * invRho, jm[2] * invRho};
         const T uSqr = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
 
-        std::array<T, q> feq{};
+        std::array<T, q> n{};
         for (int i = 0; i < q; ++i)
-            feq[i] = BGKdynamics<T, Descriptor>::equilibrium(i, rho, u, uSqr);
-
-        const std::array<T, q> s = rateVector(omega_, se_, seps_, sq_, spi_, sm_);
-        std::array<T, q> mRelaxed{};
-        for (int k = 0; k < q; ++k) {
-            T m = T(0), meq = T(0);
-            for (int i = 0; i < q; ++i) {
-                m += static_cast<T>(detail::mrt3d::M[k][i]) * cell[i];
-                meq += static_cast<T>(detail::mrt3d::M[k][i]) * feq[i];
-            }
-            mRelaxed[k] = m - s[k] * (m - meq);
-        }
-        mapBack(cell, mRelaxed);
+            n[i] = cell[i] - BGKdynamics<T, Descriptor>::equilibrium(i, rho, u, uSqr);
+        const auto change =
+            detail::mrt3d::relaxed(n, rateVector(omega_, se_, seps_, sq_, spi_, sm_));
+        for (int i = 0; i < q; ++i) cell[i] -= change[i];
     }
 
     /// Relaxation vector in moment order. Conserved moments (rho, jx, jy, jz)
@@ -132,16 +151,6 @@ public:
     static std::array<T, q> rateVector(T omega, T se, T seps, T sq, T spi, T sm) {
         return {T(0), se,    seps,  T(0), sq,    T(0), sq,   T(0), sq,   omega,
                 spi,  omega, spi,   omega, omega, omega, sm,  sm,   sm};
-    }
-    /// f_i = sum_k M[k][i] mRelaxed[k] / norm[k].
-    static void mapBack(Cell<T, Descriptor>& cell, const std::array<T, q>& mRelaxed) {
-        for (int i = 0; i < q; ++i) {
-            T fi = T(0);
-            for (int k = 0; k < q; ++k)
-                fi += static_cast<T>(detail::mrt3d::M[k][i]) * mRelaxed[k] /
-                      static_cast<T>(detail::mrt3d::norm[k]);
-            cell[i] = fi;
-        }
     }
 
 private:
@@ -198,18 +207,19 @@ public:
     }
 
     void collide(Cell<T, Descriptor>& cell) const override {
-        collideWith(cell, [this](T, const auto&, const auto&, const auto&) { return omega_; });
+        collideWith(cell, [this](T, const auto&) { return omega_; });
     }
 
     /// Collide with a shear relaxation rate chosen per cell, for turbulence models.
-    /// `localOmega(rho, f, feq, source)` receives the populations, their equilibrium and
-    /// the Guo source without its prefactor.
+    /// `localOmega(rho, n)` receives the non-equilibrium populations, without the share of
+    /// the forcing: the forced scheme shifts f - feq by half a source even at rest.
     template <class LocalOmega>
     void collideWith(Cell<T, Descriptor>& cell, LocalOmega localOmega) const {
+        std::array<T, q> f{};
         T rho = T(0);
         Velocity jm{};
         for (int i = 0; i < q; ++i) {
-            const T fi = cell[i];
+            const T fi = f[i] = cell[i];
             rho += fi;
             for (int a = 0; a < d; ++a) jm[a] += fi * static_cast<T>(Descriptor::c[i][a]);
         }
@@ -236,20 +246,13 @@ public:
             src[i] = static_cast<T>(Descriptor::t[i]) * s;
         }
 
+        // Each moment gains (1 - s/2) M S, so relaxing f - feq + S/2 and adding S is the same.
+        std::array<T, q> n{};
+        for (int i = 0; i < q; ++i) n[i] = f[i] - feq[i] + T(0.5) * src[i];
         const std::array<T, q> s = MRTdynamics3D<T, Descriptor>::rateVector(
-            localOmega(rho, cell, feq, src), se_, seps_, sq_, spi_, sm_);
-        std::array<T, q> mRelaxed{};
-        for (int k = 0; k < q; ++k) {
-            T m = T(0), meq = T(0), ms = T(0);
-            for (int i = 0; i < q; ++i) {
-                const T mki = static_cast<T>(detail::mrt3d::M[k][i]);
-                m += mki * cell[i];
-                meq += mki * feq[i];
-                ms += mki * src[i];  // (M S)[k]
-            }
-            mRelaxed[k] = m - s[k] * (m - meq) + (T(1) - T(0.5) * s[k]) * ms;
-        }
-        MRTdynamics3D<T, Descriptor>::mapBack(cell, mRelaxed);
+            localOmega(rho, n), se_, seps_, sq_, spi_, sm_);
+        const auto change = detail::mrt3d::relaxed(n, s);
+        for (int i = 0; i < q; ++i) cell[i] = f[i] + src[i] - change[i];
     }
 
 private:

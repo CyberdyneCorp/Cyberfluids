@@ -33,10 +33,10 @@ public:
 
     /// Distribution function f_i at cell `c` (0 <= iPop < q, 0 <= c < ncells).
     T& operator()(int iPop, std::int64_t c) {
-        return data_.typed_data<T>()[static_cast<std::int64_t>(iPop) * ncells_ + c];
+        return data()[static_cast<std::int64_t>(iPop) * ncells_ + c];
     }
     const T& operator()(int iPop, std::int64_t c) const {
-        return data_.typed_data<T>()[static_cast<std::int64_t>(iPop) * ncells_ + c];
+        return data()[static_cast<std::int64_t>(iPop) * ncells_ + c];
     }
 
     /// Access the backing NumPP tensor (shape {q, ncells}).
@@ -44,6 +44,11 @@ public:
     const numpp::ndarray& array() const { return data_; }
 
 private:
+    // The constructor fixes the type. `typed_data` would check it through a call into the
+    // NumPP library on every access, which costs more than the access itself.
+    T* data() { return reinterpret_cast<T*>(data_.bytes()); }
+    const T* data() const { return reinterpret_cast<const T*>(data_.bytes()); }
+
     std::int64_t ncells_;
     numpp::ndarray data_;
 };

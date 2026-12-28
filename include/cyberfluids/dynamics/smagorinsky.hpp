@@ -52,40 +52,34 @@ public:
     }
 
     void collide(Cell<T, Descriptor>& cell) const override {
-        mrt_.collideWith(cell, [this](T rho, const auto& f, const auto& feq, const auto& source) {
-            return effectiveOmega(rho, f, feq, source);
+        mrt_.collideWith(cell, [this](T rho, const std::array<T, q>& n) {
+            return effectiveOmega(rho, n);
         });
     }
 
-    /// Relaxation rate including the eddy viscosity. `source` is the Guo source
-    /// without its prefactor.
-    template <class Populations>
-    T effectiveOmega(T rho, const Populations& f, const std::array<T, q>& feq,
-                     const std::array<T, q>& source) const {
+    /// Relaxation rate including the eddy viscosity. `n` holds the non-equilibrium
+    /// populations, without the share of the forcing.
+    T effectiveOmega(T rho, const std::array<T, q>& n) const {
         const T omega0 = mrt_.getOmega();
-        const T k = T(18) * std::sqrt(T(2)) * cs_ * cs_ * stressNorm(f, feq, source) / rho;
+        const T k = T(18) * std::sqrt(T(2)) * cs_ * cs_ * stressNorm(n) / rho;
         // 1 / tau, arranged so that k = 0 returns omega0 without rounding.
         return omega0 * (T(2) / (T(1) + std::sqrt(T(1) + k * omega0 * omega0)));
     }
 
 private:
-    /// |Pi| of `f - feq`, with the forcing's contribution removed: the forced scheme
-    /// shifts f - feq by half a source even when nothing is being sheared.
-    template <class Populations>
-    static T stressNorm(const Populations& f, const std::array<T, q>& feq,
-                        const std::array<T, q>& source) {
+    /// |Pi| of the non-equilibrium populations.
+    static T stressNorm(const std::array<T, q>& n) {
         T xx = T(0), yy = T(0), zz = T(0), xy = T(0), yz = T(0), xz = T(0);
         for (int i = 0; i < q; ++i) {
-            const T n = f[i] - feq[i] + T(0.5) * source[i];
             const T cx = static_cast<T>(Descriptor::c[i][0]);
             const T cy = static_cast<T>(Descriptor::c[i][1]);
             const T cz = static_cast<T>(Descriptor::c[i][2]);
-            xx += n * cx * cx;
-            yy += n * cy * cy;
-            zz += n * cz * cz;
-            xy += n * cx * cy;
-            yz += n * cy * cz;
-            xz += n * cx * cz;
+            xx += n[i] * cx * cx;
+            yy += n[i] * cy * cy;
+            zz += n[i] * cz * cz;
+            xy += n[i] * cx * cy;
+            yz += n[i] * cy * cz;
+            xz += n[i] * cx * cz;
         }
         return std::sqrt(xx * xx + yy * yy + zz * zz + T(2) * (xy * xy + yz * yz + xz * xz));
     }

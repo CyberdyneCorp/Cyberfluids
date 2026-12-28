@@ -55,4 +55,28 @@ LinkEnd pullSource(const Domain& domain, const std::array<std::int64_t, 3>& p, i
     return {domain.index(s[0], s[1], s[2]), direction};
 }
 
+/// The links of one cell. Same result as `pullSource`, but faster away from the sides, where
+/// every link ends at a fixed distance in memory.
+template <LatticeDescriptor Descriptor>
+class CellLinks {
+public:
+    CellLinks(const Domain& domain, std::int64_t c)
+        : domain_(domain), cell_(c), position_(domain.position(c)) {
+        for (int a = 0; a < 3; ++a)
+            interior_ = interior_ && position_[a] > 0 && position_[a] < domain.extent[a] - 1;
+    }
+    /// Where population `i` arriving at the cell comes from.
+    LinkEnd source(int i) const {
+        const auto& c = Descriptor::c[i];
+        if (interior_) return {cell_ - domain_.index(c[0], c[1], c[2]), i};
+        return pullSource<Descriptor>(domain_, position_, i);
+    }
+
+private:
+    const Domain& domain_;
+    std::int64_t cell_;
+    std::array<std::int64_t, 3> position_;
+    bool interior_ = true;
+};
+
 }  // namespace cyberfluids::boundary

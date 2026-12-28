@@ -4,7 +4,8 @@
 ///   - a dam break follows the experiment of Martin & Moyce (1952);
 ///   - violent sloshing keeps the interface closed and conserves mass;
 ///   - a mirrored setup gives the mirrored result;
-///   - half a domain with a symmetry plane gives the result of the whole.
+///   - half a domain with a symmetry plane gives the result of the whole;
+///   - the fast links of a cell equal the general ones, at the sides and away from them.
 
 #include <algorithm>
 #include <array>
@@ -197,6 +198,19 @@ void testSymmetryPlane() {
     CF_CHECK_CLOSE(worst, 0.0, 1e-6);
 }
 
+void testCellLinks() {
+    constexpr auto periodic = boundary::Side::Periodic, wall = boundary::Side::NoSlip;
+    const boundary::Domain domain{{5, 4, 6}, {periodic, slip, wall}, {periodic, wall, slip}};
+    for (std::int64_t c = 0; c < domain.ncells(); ++c) {
+        const boundary::CellLinks<D> links(domain, c);
+        for (int i = 0; i < D::q; ++i) {
+            const auto fast = links.source(i);
+            const auto general = boundary::pullSource<D>(domain, domain.position(c), i);
+            CF_CHECK(fast.cell == general.cell && fast.direction == general.direction);
+        }
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -205,6 +219,7 @@ int main() {
     testDamBreak();
     testSplash();
     testSymmetryPlane();
+    testCellLinks();
     if (cftest::failures == 0) std::printf("free_surface: all checks passed\n");
     return cftest::failures;
 }

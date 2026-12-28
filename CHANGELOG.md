@@ -25,6 +25,8 @@ carry breaking changes while the API stabilizes).
 - **Wave tank** (#12) — `WaveTank3D` puts the free surface, waves and a floating body together in SI
   units, with checkpoints, partial VTK output, a C interface (`cf_wave_tank_*`) and `WaveTank` in
   Python and Swift.
+- **Faster CPU solvers** (#12) — fields no longer re-check their type on every access, and the D3Q19
+  MRT collision needs two matrix products instead of four. A wave tank runs 2 to 3 times faster.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.

@@ -28,6 +28,7 @@ template <class Dyn, LatticeDescriptor Descriptor, class Backend = backend::Defa
 class FreeSurfaceFlow {
     using D = Descriptor;
     using Velocity = std::array<T, 3>;
+    using Links = boundary::CellLinks<Descriptor>;
 
 public:
     using BackendType = Backend;
@@ -166,10 +167,10 @@ public:
 private:
     enum class Change : std::uint8_t { None, ToFluid, ToGas, Orphaned };
 
-    T* massData() { return surface_.mass.array().template typed_data<T>(); }
-    const T* massData() const { return surface_.mass.array().template typed_data<T>(); }
-    T* fillData() { return surface_.fill.array().template typed_data<T>(); }
-    const T* fillData() const { return surface_.fill.array().template typed_data<T>(); }
+    T* massData() { return surface_.mass.data(); }
+    const T* massData() const { return surface_.mass.data(); }
+    T* fillData() { return surface_.fill.data(); }
+    const T* fillData() const { return surface_.fill.data(); }
     void setMass(std::int64_t c, T mass, T rho) {
         massData()[c] = mass;
         fillData()[c] = mass / rho;
@@ -200,9 +201,9 @@ private:
     /// Calls `visit(neighbour)` for every link from `c` to another cell of the domain.
     template <class Visit>
     void forEachNeighbour(std::int64_t c, Visit visit) const {
-        const auto p = domain_.position(c);
+        const Links links(domain_, c);
         for (int i = 1; i < D::q; ++i) {
-            const auto link = boundary::pullSource<D>(domain_, p, i);
+            const auto link = links.source(i);
             if (link.cell >= 0) visit(link.cell);
         }
     }
@@ -231,10 +232,10 @@ private:
     }
 
     void streamFluid(std::int64_t c) {
-        const auto p = domain_.position(c);
+        const Links links(domain_, c);
         T rho = T(0);
         for (int i = 0; i < D::q; ++i) {
-            const auto from = boundary::pullSource<D>(domain_, p, i);
+            const auto from = links.source(i);
             const bool wall = from.cell < 0 || isObstacle(surface_.flags[from.cell]);
             f_(i, c) = wall ? post_(D::opposite[i], c) : post_(from.direction, from.cell);
             rho += f_(i, c);
@@ -250,11 +251,11 @@ private:
         T offset = T(0);
         T gradient = T(0);
     };
-    Plane surfacePlane(std::int64_t c, const std::array<std::int64_t, 3>& p) const {
+    Plane surfacePlane(std::int64_t c, const Links& links) const {
         const T fill = fillData()[c];
         Plane plane;
         for (int i = 1; i < D::q; ++i) {
-            const auto link = boundary::pullSource<D>(domain_, p, i);
+            const auto link = links.source(i);
             const bool wall = link.cell < 0 || isObstacle(surface_.flags[link.cell]);
             const T there = wall ? fill : fillData()[link.cell];
             for (int a = 0; a < 3; ++a)
@@ -267,22 +268,21 @@ private:
         // Exact for a surface along the grid, a good estimate for a tilted one.
         plane.offset = (std::clamp(fill, T(0), T(1)) - T(0.5)) *
                        (std::fabs(n[0]) + std::fabs(n[1]) + std::fabs(n[2]));
-        plane.gradient = densityGradient(plane, p);
+        plane.gradient = densityGradient(plane, links);
         return plane;
     }
     /// Fit a straight line from the gas density at the surface to the full cells two links
     /// below it. Taking the gradient from the liquid, rather than from the body force alone,
     /// includes the acceleration of the water, without which waves run slow. The cells one
     /// link below are too close: a nearly empty cell would amplify their pressure noise.
-    T densityGradient(const Plane& plane, const std::array<std::int64_t, 3>& p) const {
+    T densityGradient(const Plane& plane, const Links& links) const {
         T product = T(0), square = T(0), alongForce = T(0);
         for (int i = 1; i < D::q; ++i) {
             const T depth = plane.offset + T(2) * along(plane.normal, i);
             if (depth < T(1)) continue;
-            const auto first = boundary::pullSource<D>(domain_, p, i);
+            const auto first = links.source(i);
             if (first.cell < 0) continue;
-            const auto second = boundary::pullSource<D>(domain_, domain_.position(first.cell),
-                                                        first.direction);
+            const auto second = Links(domain_, first.cell).source(first.direction);
             if (second.cell < 0 || surface_.flags[second.cell] != CellFlag::Fluid) continue;
             T rho = T(0);
             for (int k = 0; k < D::q; ++k) rho += post_(k, second.cell);
@@ -306,15 +306,15 @@ private:
     }
 
     void streamInterface(std::int64_t c) {
-        const auto p = domain_.position(c);
+        const Links links(domain_, c);
         const Velocity u = velocityOf(post_, c, T(-0.5));
         const T uSqr = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
-        const Plane plane = surfacePlane(c, p);
+        const Plane plane = surfacePlane(c, links);
         const T fill = fillData()[c];  // neighbours read it, so it is updated later
         T mass = massData()[c];
         for (int i = 0; i < D::q; ++i) {
             const int back = D::opposite[i];
-            const auto from = boundary::pullSource<D>(domain_, p, i);
+            const auto from = links.source(i);
             const CellFlag source = from.cell < 0 ? CellFlag::Solid : surface_.flags[from.cell];
             if (isObstacle(source)) {
                 f_(i, c) = post_(back, c);
@@ -348,10 +348,9 @@ private:
     void markFullOrEmpty(std::int64_t c) {
         change_[c] = Change::None;
         excess_[c] = T(0);
-        if (!isWet(surface_.flags[c])) return;
+        if (surface_.flags[c] != CellFlag::Interface) return;  // the fill of others is fixed
         const T fill = massData()[c] / density(c);
         fillData()[c] = fill;
-        if (surface_.flags[c] != CellFlag::Interface) return;
         if (fill > T(1) + conversionMargin)
             change_[c] = Change::ToFluid;
         else if (fill < -conversionMargin)
@@ -396,9 +395,9 @@ private:
     void fillFromNeighbours(std::int64_t c) {
         T rho = T(0), count = T(0);
         Velocity u{};
-        const auto p = domain_.position(c);
+        const Links links(domain_, c);
         for (int i = 1; i < D::q; ++i) {
-            const auto link = boundary::pullSource<D>(domain_, p, i);
+            const auto link = links.source(i);
             if (link.cell < 0 || !isWet(surface_.flags[link.cell])) continue;
             const Velocity un = velocityOf(f_, link.cell, T(0.5));
             // Beyond a free-slip side, the neighbour is a mirror image and so is its velocity.

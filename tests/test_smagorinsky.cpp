@@ -45,7 +45,9 @@ double localOmega(const Les& les, const Cell<double, D>& cell) {
         for (int a = 0; a < 3; ++a)
             source[i] += D::t[i] * (3 * (D::c[i][a] - u[a]) + 9 * cu * D::c[i][a]) * F[a];
     }
-    return les.effectiveOmega(rho, cell, feq, source);
+    std::array<double, 19> n{};
+    for (int i = 0; i < 19; ++i) n[i] = cell[i] - feq[i] + 0.5 * source[i];
+    return les.effectiveOmega(rho, n);
 }
 
 void testZeroConstant() {
