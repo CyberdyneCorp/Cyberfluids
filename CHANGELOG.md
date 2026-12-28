@@ -15,6 +15,8 @@ carry breaking changes while the API stabilizes).
   bounce-back for curved walls, and `WindTunnel3D::obstacleForce()` for drag, lift and torque.
 - **Large-eddy simulation** (#12) — `SmagorinskyMRTdynamics3D` keeps D3Q19 flows stable at very low
   viscosity.
+- **Free surface** (#12) — `FreeSurfaceFlow` simulates water with a surface (volume of fluid), checked
+  against still water, wave theory, the Martin & Moyce dam break and Palabos.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.

@@ -14,6 +14,9 @@ and read the fields.
 | [Liquid and vapour](multiphase.md#liquid-and-vapour) | `ShanChen2D` | | yes | |
 | [Two fluids](multiphase.md#two-immiscible-fluids) | `MultiComponentShanChen2D` | | yes | |
 | [Porous medium](porous.md) | `PorousBox2D` | | yes | |
+| [Free surface](free-surface.md) | `FreeSurfaceFlow` | | | |
+
+`FreeSurfaceFlow` is a building block rather than a solver class: it has `step` instead of `run`.
 
 The [C interface](../api/c.md) offers the same solvers as Rust. The [studio](../studio.md) runs all
-of them except the 3D channel.
+of them except the 3D channel and the free surface.

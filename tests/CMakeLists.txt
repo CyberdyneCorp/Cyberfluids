@@ -16,7 +16,7 @@ if(CYBERFLUIDS_HAVE_NUMPP)
                buoyancy thermal_conduction rayleigh_benard shan_chen shan_chen_laplace
                multi_component_shan_chen checkpoint porous mrt3d dlpack
                voxelize_sphere geometry_poiseuille wind_tunnel flags free_slip
-               momentum_exchange sphere_drag smagorinsky)
+               momentum_exchange sphere_drag smagorinsky free_surface)
         add_executable(test_${_t} test_${_t}.cpp)
         target_link_libraries(test_${_t} PRIVATE cyberfluids_core numpp::numpp)
         target_include_directories(test_${_t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -86,5 +86,15 @@ if(CYBERFLUIDS_HAVE_NUMPP)
         target_compile_definitions(test_oracle_cavity3d PRIVATE
             CYBERFLUIDS_ORACLE_DATA3D="${_oracle_ref3d}")
         add_test(NAME oracle_cavity3d COMMAND test_oracle_cavity3d)
+    endif()
+
+    set(_oracle_dam "${CMAKE_CURRENT_SOURCE_DIR}/oracle/dam_break_palabos.csv")
+    if(EXISTS "${_oracle_dam}")
+        add_executable(test_oracle_dam_break test_oracle_dam_break.cpp)
+        target_link_libraries(test_oracle_dam_break PRIVATE cyberfluids_core numpp::numpp)
+        target_include_directories(test_oracle_dam_break PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_compile_definitions(test_oracle_dam_break PRIVATE
+            CYBERFLUIDS_ORACLE_DAM_BREAK="${_oracle_dam}")
+        add_test(NAME oracle_dam_break COMMAND test_oracle_dam_break)
     endif()
 endif()
