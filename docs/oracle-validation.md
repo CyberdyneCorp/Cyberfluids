@@ -54,4 +54,12 @@ validates a **2D lid-driven cavity** (D2Q9, BGK, 64×64, `omega=1/0.6`, `U=0.05`
 treatments weighs more: **L∞ ≈ 0.13** and **L2 ≈ 0.018** of the lid speed, against tolerances of
 0.16 and 0.03.
 
-Both comparisons also run in the [studio](studio.md#validate).
+## Dam break (implemented)
+
+`tests/test_oracle_dam_break.cpp` compares the [free surface](models/free-surface.md) with Palabos'
+own free-surface model, for a column of 80 × 80 cells collapsing in a no-slip channel. Over 5,600
+steps the front stays within **2.6%** and the height of the column within **0.5%**. The tolerance is
+5%. On coarser grids the two codes differ more, by 6% at 40 cells and 10% at 20, because the front
+sticks to a no-slip floor in a way that depends on the grid.
+
+The two cavity comparisons also run in the [studio](studio.md#validate).

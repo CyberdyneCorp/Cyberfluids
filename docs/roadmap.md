@@ -64,7 +64,7 @@ surface and a moving rigid body, one step at a time:
 - [x] Groundwork: physical units, cell flags, free-slip planes, geometry at a given cell size
 - [x] Force and torque on a body
 - [x] Turbulence model (LES) for low viscosity
-- [ ] Free surface
+- [x] Free surface
 - [ ] Making and absorbing waves
 - [ ] Moving body
 - [ ] `WaveTank3D`, bindings and output

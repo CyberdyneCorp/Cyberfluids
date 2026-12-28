@@ -53,6 +53,7 @@ nav:
           - Thermal convection: models/thermal.md
           - Multiphase fluids: models/multiphase.md
           - Porous media: models/porous.md
+          - Free surface: models/free-surface.md
       - Output and checkpoints: output.md
   - API:
       - api/index.md

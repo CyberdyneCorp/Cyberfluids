@@ -8,7 +8,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(cyberfluids_palabos_oracle LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+# GCC rejects some Palabos headers in C++20 mode: pass -DCMAKE_CXX_STANDARD=17 there.
+if(NOT CMAKE_CXX_STANDARD)
+    set(CMAKE_CXX_STANDARD 20)
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
@@ -49,3 +52,6 @@ target_link_libraries(cavity2d_oracle palabos TBB::tbb)
 
 add_executable(cavity3d_oracle cavity3d_oracle.cpp)
 target_link_libraries(cavity3d_oracle palabos TBB::tbb)
+
+add_executable(dam_break_oracle dam_break_oracle.cpp)
+target_link_libraries(dam_break_oracle palabos TBB::tbb)

@@ -89,3 +89,27 @@ Notes:
   module is needed for a BGK cavity, so `cavity3d_oracle.cpp` includes a reduced set of module
   headers (and the individual `atomicBlock` headers minus the accelerated lattice). Regenerate as
   for 2D: build `cavity3d_oracle`, run it, copy `cavity3d_palabos.csv` here.
+
+## Dam break (dam_break)
+
+- `dam_break_palabos.csv` — front position and liquid height of a collapsing column, from the
+  Palabos free-surface model (`dam_break_oracle.cpp`). Compared by `tests/test_oracle_dam_break.cpp`.
+
+| Parameter | Value |
+|---|---|
+| Descriptor | D3Q19 |
+| Collision | BGK in Palabos, MRT in Cyberfluids, no turbulence model |
+| Column | 80 × 80 cells against one wall, with a half-full layer around it |
+| Channel | 400 × 104 cells, periodic across (4 cells in Palabos, 1 in Cyberfluids) |
+| Walls | no-slip |
+| Gravity, viscosity | 2.5e-5, 0.04 (lattice units) |
+| Steps | 5 600, sampled every 400 |
+| Surface tension, contact angle | off |
+
+- Compared quantities: the front along the floor, and the height of liquid half a column width from
+  the wall. The height at the wall itself is not used: a film clings to the no-slip wall, and its
+  thickness depends on the grid in both codes.
+- Tolerance: 5% for both.
+- **Resolution matters.** With 20 cells per column the two fronts differ by 10%, with 40 by 6%.
+- Palabos revision: `bba6dc6464fa23cb2dd936b83232d5f6284774a6` (v2.3.0). With GCC, configure with
+  `-DCMAKE_CXX_STANDARD=17`. The run is serial and takes from 15 minutes to an hour.
