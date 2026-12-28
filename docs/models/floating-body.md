@@ -91,7 +91,7 @@ Keep the speed of the body below about 0.1 cells per step.
 | Test | Difference |
 |---|---|
 | Towed sphere against the same sphere in a stream | under 1% |
-| Peak speed of a settling sphere, [ten Cate et al. (2002)](https://doi.org/10.1063/1.1512918) | SETTLE |
+| Peak speed of a settling sphere, [ten Cate et al. (2002)](https://doi.org/10.1063/1.1512918) | 2% at 12 cells across, 4% at 8 |
 | Buoyancy of a cylinder 12 cells wide | 0.8% |
 | Draft of a floating cylinder | 0.05 cells |
 
