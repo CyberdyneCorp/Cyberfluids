@@ -26,4 +26,14 @@ public:
 /// stampSolidFraction(). Throws GeometryError on failure.
 VoxelField loadAndVoxelize(const std::string& path, int resolution, int pad = 1);
 
+/// Cell size for voxelizing a mesh, in the mesh's own length unit.
+struct VoxelSize {
+    double spacing = 1.0;
+    int pad = 1;  ///< margin cells on every side
+};
+
+/// As above, but with cells of exactly `size.spacing`, so that the result matches a
+/// simulation grid. Example: `loadAndVoxelize("hull.stl", {.spacing = 0.1})`.
+VoxelField loadAndVoxelize(const std::string& path, VoxelSize size);
+
 }  // namespace cyberfluids::geometry

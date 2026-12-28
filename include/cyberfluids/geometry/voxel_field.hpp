@@ -1,9 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace cyberfluids::geometry {
@@ -90,6 +93,72 @@ struct Slab {
         const double p = (axis == 0) ? x : (axis == 1) ? y : z;
         return std::max(lo - p, p - hi);  // < 0 inside the slab, > 0 outside
     }
+};
+
+/// Capped cylinder centred at `center`, along `axis` (0=x,1=y,2=z).
+struct Cylinder {
+    int axis = 2;
+    std::array<double, 3> center{0, 0, 0};
+    double radius = 1.0;
+    double halfLength = 1.0;
+    double sdf(double x, double y, double z) const {
+        const std::array<double, 3> d{x - center[0], y - center[1], z - center[2]};
+        const double radial = std::hypot(d[(axis + 1) % 3], d[(axis + 2) % 3]) - radius;
+        const double axial = std::fabs(d[axis]) - halfLength;
+        return std::min(std::max(radial, axial), 0.0) +
+               std::hypot(std::max(radial, 0.0), std::max(axial, 0.0));
+    }
+};
+
+/// Body of revolution about the vertical line through (`center[0]`, `center[1]`).
+/// `profile` lists (radius, height) corners from one end to the other; heights are
+/// relative to `center[2]`. The first and last corners are joined to the axis, so a
+/// flat end is included even if its radius is not zero.
+class RevolvedProfile {
+public:
+    RevolvedProfile(std::array<double, 3> center, std::vector<std::array<double, 2>> profile)
+        : center_(center), corners_(std::move(profile)) {
+        if (corners_.size() < 2)
+            throw std::invalid_argument("RevolvedProfile: at least two corners are needed");
+        for (const auto& corner : corners_)
+            if (!(corner[0] >= 0.0))
+                throw std::invalid_argument("RevolvedProfile: radii must not be negative");
+        corners_.insert(corners_.begin(), {0.0, corners_.front()[1]});
+        corners_.push_back({0.0, corners_.back()[1]});
+    }
+
+    double sdf(double x, double y, double z) const {
+        const double r = std::hypot(x - center_[0], y - center_[1]);
+        const double h = z - center_[2];
+        double nearest = std::numeric_limits<double>::max();
+        bool inside = false;
+        for (std::size_t k = 0; k + 1 < corners_.size(); ++k) {
+            nearest = std::min(nearest, segmentDistance(r, h, corners_[k], corners_[k + 1]));
+            inside ^= crossesOutward(r, h, corners_[k], corners_[k + 1]);
+        }
+        return inside ? -nearest : nearest;
+    }
+
+private:
+    using Point = std::array<double, 2>;
+
+    static double segmentDistance(double r, double h, const Point& a, const Point& b) {
+        const double dr = b[0] - a[0], dh = b[1] - a[1];
+        const double lengthSqr = dr * dr + dh * dh;
+        const double t =
+            lengthSqr > 0.0
+                ? std::clamp(((r - a[0]) * dr + (h - a[1]) * dh) / lengthSqr, 0.0, 1.0)
+                : 0.0;
+        return std::hypot(r - a[0] - t * dr, h - a[1] - t * dh);
+    }
+    /// True if a ray from (r, h) towards larger radii crosses the segment.
+    static bool crossesOutward(double r, double h, const Point& a, const Point& b) {
+        if ((a[1] > h) == (b[1] > h)) return false;
+        return r < a[0] + (h - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+    }
+
+    std::array<double, 3> center_;
+    std::vector<Point> corners_;
 };
 
 /// Sample an implicit surface at every cell centre into a VoxelField. Cell

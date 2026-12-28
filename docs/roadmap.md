@@ -56,6 +56,20 @@ bindings to general availability with full field interop. A self-contained, `pip
 Python wheel that builds and bundles the C ABI (NumPP statically linked) **ships now** — see
 [getting-started](getting-started.md); manylinux/PyPI publishing is the remaining step.
 
+## In progress: waves moving a floating body
+
+[Issue #12](https://github.com/CyberdyneCorp/Cyberfluids/issues/12) adds a 3D wave tank with a free
+surface and a moving rigid body, one step at a time:
+
+- [x] Groundwork: physical units, cell flags, free-slip planes, geometry at a given cell size
+- [ ] Force and torque on a body
+- [ ] Turbulence model (LES) for low viscosity
+- [ ] Free surface
+- [ ] Making and absorbing waves
+- [ ] Moving body
+- [ ] `WaveTank3D`, bindings and output
+- [ ] GPU backends
+
 ## Beyond the milestones
 
 - **Analysis:** momentum-exchange **drag/lift** reporting for the wind tunnel (force coefficients).
