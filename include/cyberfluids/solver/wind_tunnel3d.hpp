@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "cyberfluids/backend/backend.hpp"
+#include "cyberfluids/boundary/momentum_exchange.hpp"
 #include "cyberfluids/core/descriptors.hpp"
 #include "cyberfluids/core/lattice.hpp"
 #include "cyberfluids/core/populations.hpp"
@@ -112,6 +113,7 @@ public:
         cyberfluids::collide<Backend>(lattice_);
         streamWithBoundaries();
         std::swap(lattice_.populations(), scratch_);
+        stepped_ = true;
     }
     void run(std::int64_t steps) {
         for (std::int64_t s = 0; s < steps; ++s) step();
@@ -132,6 +134,25 @@ public:
     }
     T solidFraction(std::int64_t x, std::int64_t y, std::int64_t z) {
         return lattice_.externalField()(nsOffset, index(x, y, z));
+    }
+
+    /// Force on the obstacle during the last step, and its torque about `about` (cell
+    /// coordinates), in lattice units. Drag is `force[0]`; lift and side force are the
+    /// other components. Divide by `0.5 * uIn^2 * area` for a coefficient.
+    ///
+    /// Everything with a solid fraction above 0 counts as obstacle. The result is the
+    /// momentum entering that region, which equals the force once the flow is steady.
+    /// Zero before the first step. The obstacle should not touch the tunnel's faces.
+    physics::Wrench obstacleForce(const std::array<double, 3>& about = {}) const {
+        if (!stepped_) return {};
+        const auto isObstacle = [this](std::int64_t x, std::int64_t y, std::int64_t z) {
+            return lattice_.externalField()(nsOffset, index(x, y, z)) > T(0);
+        };
+        // The outer cells are overwritten by the far field, so no links start there.
+        const Box<3> interior{{1, 1, 1}, {nx_ - 2, ny_ - 2, nz_ - 2}};
+        return boundary::momentumExchange(
+            scratch_, lattice_.populations(), {nx_, ny_, nz_}, interior, about,
+            [&](auto x, auto y, auto z) { return !isObstacle(x, y, z); }, isObstacle);
     }
 
     /// Emit a legacy-VTK STRUCTURED_POINTS file (velocity vector, speed, and
@@ -209,6 +230,7 @@ private:
     BlockLattice3D<T, D> lattice_;
     PopulationField<T, D> scratch_;
     std::shared_ptr<Dyn> dyn_;
+    bool stepped_ = false;
 };
 
 }  // namespace cyberfluids::solver

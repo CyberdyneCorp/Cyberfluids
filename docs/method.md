@@ -69,6 +69,7 @@ with Guo's scheme, `PorousForcedBGKdynamics` handles [partly solid cells](models
 | Boundary | How it works |
 |---|---|
 | No-slip wall | *Bounce-back*: populations that would leave return the way they came. The wall lies half a cell outside the last fluid cell. |
+| Curved wall | *Interpolated bounce-back*: accounts for where along the link the wall lies. |
 | Moving wall | Bounce-back that adds the wall's momentum. It conserves mass in a closed domain. |
 | Fixed velocity | *Zou/He*: solves for the unknown populations at the boundary. |
 | Free slip | *Specular reflection*: populations bounce off like light off a mirror. Also serves as a symmetry plane. |

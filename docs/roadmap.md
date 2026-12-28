@@ -62,7 +62,7 @@ Python wheel that builds and bundles the C ABI (NumPP statically linked) **ships
 surface and a moving rigid body, one step at a time:
 
 - [x] Groundwork: physical units, cell flags, free-slip planes, geometry at a given cell size
-- [ ] Force and torque on a body
+- [x] Force and torque on a body
 - [ ] Turbulence model (LES) for low viscosity
 - [ ] Free surface
 - [ ] Making and absorbing waves
@@ -72,7 +72,7 @@ surface and a moving rigid body, one step at a time:
 
 ## Beyond the milestones
 
-- **Analysis:** momentum-exchange **drag/lift** reporting for the wind tunnel (force coefficients).
+- **Analysis:** drag and lift in the GPU wind tunnels and the language bindings (C++ has them).
 - **Packaging:** Conan/vcpkg packages for Cyberfluids and NumPP (an installable
   `find_package(Cyberfluids)` already ships; see [getting-started](getting-started.md)).
 - **Physics depth:** turbulence models (LES/Smagorinsky) and additional boundary schemes.

@@ -11,6 +11,8 @@ carry breaking changes while the API stabilizes).
 - **Wave tank groundwork** (#12) — `Units` for SI conversion, `FlagField` for cell types, free-slip
   planes (`boundary/free_slip.hpp`), `Cylinder` and `RevolvedProfile` primitives, and mesh
   voxelization at a given cell size.
+- **Force and torque on a body** (#12) — `boundary/momentum_exchange.hpp`, with interpolated
+  bounce-back for curved walls, and `WindTunnel3D::obstacleForce()` for drag, lift and torque.
 - **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
   with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
   window: `cyberfluids-studio --check`.
@@ -22,6 +24,7 @@ carry breaking changes while the API stabilizes).
 - `just studio`, `just check-physics`, `just docs` and `just docs-serve`.
 
 ### Fixed
+- The test macro `CF_CHECK_CLOSE` passed when the value was NaN.
 - Building `cyberfluids_c` with `-DCYBERFLUIDS_GEOMETRY=ON` failed to link on Linux because the static
   geometry libraries were not position-independent.
 - `backend/cpu.hpp` silently fell back to the serial loop when it was included before any standard
