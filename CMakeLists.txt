@@ -71,7 +71,7 @@ target_compile_features(cyberfluids_core INTERFACE cxx_std_20)
 # C ABI shared library (wrapped by the Python and Swift bindings)
 # -----------------------------------------------------------------------------
 if(CYBERFLUIDS_HAVE_NUMPP)
-    add_library(cyberfluids_c SHARED src/capi.cpp)
+    add_library(cyberfluids_c SHARED src/capi.cpp src/sim_capi.cpp)
     add_library(Cyberfluids::c ALIAS cyberfluids_c)
     target_link_libraries(cyberfluids_c PRIVATE cyberfluids_core numpp::numpp)
     target_compile_definitions(cyberfluids_c PRIVATE CYBERFLUIDS_VERSION="${PROJECT_VERSION}")
@@ -122,6 +122,14 @@ if(TARGET cyberfluids_c AND CYBERFLUIDS_HAVE_GEOMETRY)
     target_link_libraries(cyberfluids_c PRIVATE cyberfluids_geometry)
     target_compile_definitions(cyberfluids_c PRIVATE CYBERFLUIDS_WITH_GEOMETRY)
 endif()
+
+# GPU wind tunnels are selectable at runtime through cf_sim_create_wind_tunnel.
+# (Each component publishes its own CYBERFLUIDS_WITH_* define.)
+foreach(_gpu cuda opencl)
+    if(TARGET cyberfluids_c AND TARGET cyberfluids_${_gpu})
+        target_link_libraries(cyberfluids_c PRIVATE cyberfluids_${_gpu})
+    endif()
+endforeach()
 
 if(CYBERFLUIDS_BUILD_TESTS)
     enable_testing()

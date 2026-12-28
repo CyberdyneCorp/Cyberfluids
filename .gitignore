@@ -50,3 +50,11 @@ DerivedData/
 
 # Generated example artifacts (VTK / images)
 examples/output/
+
+# Rust (binding and studio)
+/bindings/rust/target/
+/bindings/rust/Cargo.lock
+/gui/target/
+
+# Generated documentation site
+/site/

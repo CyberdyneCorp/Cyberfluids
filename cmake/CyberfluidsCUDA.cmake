@@ -13,7 +13,9 @@ if(CYBERFLUIDS_CUDA AND CYBERFLUIDS_HAVE_NUMPP)
     enable_language(CUDA)
 
     add_library(cyberfluids_cuda STATIC src/cuda/wind_tunnel_cuda.cu)
-    set_target_properties(cyberfluids_cuda PROPERTIES CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON)
+    # Position-independent because it is absorbed into the shared C ABI library.
+    set_target_properties(cyberfluids_cuda PROPERTIES CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON
+                          POSITION_INDEPENDENT_CODE ON)
     target_include_directories(cyberfluids_cuda PUBLIC ${CMAKE_SOURCE_DIR}/include)
     target_link_libraries(cyberfluids_cuda PUBLIC cyberfluids_core numpp::numpp)
     target_compile_definitions(cyberfluids_cuda PUBLIC CYBERFLUIDS_WITH_CUDA)

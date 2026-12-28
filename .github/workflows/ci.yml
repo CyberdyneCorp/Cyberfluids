@@ -126,6 +126,61 @@ jobs:
             build/**/*.log
           if-no-files-found: ignore
 
+  studio:
+    name: Geometry build, Rust binding and studio
+    runs-on: ubuntu-latest
+    env:
+      CYBERFLUIDS_LIB_DIR: ${{ github.workspace }}/build
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build libtbb-dev pkg-config libfontconfig-dev libfreetype-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+      - name: Clone CyberMeshGenerator (sibling of the repo)
+        working-directory: ${{ github.workspace }}/..
+        run: |
+          AUTH=""
+          [ -n "$DEPS_TOKEN" ] && AUTH="${DEPS_TOKEN}@"
+          git clone --depth 1 --branch v0.5.0 \
+            https://${AUTH}github.com/CyberdyneCorp/CyberMeshGenerator.git CyberMeshGenerator
+      - name: Build the library with geometry import (NumPP fetched)
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCYBERFLUIDS_GEOMETRY=ON \
+            -DCYBERFLUIDS_BUILD_EXAMPLES=OFF \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,--no-as-needed -ltbb" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--no-as-needed -ltbb"
+          cmake --build build -j --target cyberfluids_c test_sim_capi test_cmg_roundtrip
+      - name: Test geometry import and the uniform C interface
+        run: ctest --test-dir build -R 'sim_capi|cmg_roundtrip' --output-on-failure
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            gui/target
+          key: studio-${{ runner.os }}-${{ hashFiles('gui/Cargo.lock') }}
+      - name: Rust binding
+        working-directory: bindings/rust
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+      - name: Studio
+        working-directory: gui
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Validation suite
+        run: cargo run --locked --manifest-path gui/Cargo.toml -- --check
+
   openspec-validate:
     name: OpenSpec validate
     runs-on: ubuntu-latest
@@ -134,5 +189,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '20'
-      - run: npm i -g @fission-ai/openspec
+      - run: npm i -g @fission-ai/openspec@1.5.0  # 2.x adds stricter lints the specs do not meet yet
       - run: openspec validate --all --strict

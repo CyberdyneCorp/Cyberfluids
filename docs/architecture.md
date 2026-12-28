@@ -5,7 +5,7 @@ The same model equations run on any backend without modification.
 
 ```mermaid
 flowchart TB
-    APP["Application / bindings<br/>C++ · Python · Swift"] --> MODEL
+    APP["Application / bindings<br/>C++ · Python · Rust · Swift"] --> MODEL
 
     subgraph MODEL["Model layer (backend-agnostic)"]
         DESC["Descriptors (compile-time, Concept-checked)"]
@@ -24,7 +24,7 @@ flowchart TB
 ## Key design decisions
 
 These are recorded in full in the bootstrap change's
-[`design.md`](../openspec/changes/bootstrap-cyberfluids-core/design.md).
+[`design.md`](../openspec/changes/archive/2026-07-04-bootstrap-cyberfluids-core/design.md).
 
 - **SoA populations in a NumPP tensor** (`[q][cells]`, component-major) so each direction is
   contiguous — good for CPU vectorization and GPU coalescing. A `Cell` is a lightweight
@@ -45,7 +45,7 @@ These are recorded in full in the bootstrap change's
 | `LatticeDescriptor` Concept | Swap velocity stencils without touching collision/streaming |
 | `Dynamics<T, Descriptor>` | Select collision model per cell/region |
 | Backend kernel dispatch | Swap CPU ⇄ GPU without changing model code |
-| C-ABI core surface | Single surface wrapped by both Python and Swift bindings |
+| C-ABI core surface | Single surface wrapped by the Python, Rust and Swift bindings |
 
 ## Related specs
 

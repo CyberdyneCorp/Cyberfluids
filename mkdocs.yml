@@ -1,0 +1,107 @@
+site_name: Cyberfluids
+site_url: https://cyberdynecorp.github.io/Cyberfluids/
+site_description: A Lattice Boltzmann fluid simulation engine in C++20
+repo_url: https://github.com/CyberdyneCorp/Cyberfluids
+repo_name: CyberdyneCorp/Cyberfluids
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  font: false
+  icon:
+    logo: material/waves
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: teal
+      toggle: { icon: material/weather-night, name: Switch to dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: teal
+      toggle: { icon: material/weather-sunny, name: Switch to light mode }
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - content.tabs.link
+    - content.action.edit
+    - search.suggest
+    - toc.follow
+
+# README.md introduces the folder on GitHub; index.md is the home page of the site.
+exclude_docs: |
+  README.md
+  Doxyfile
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Studio: studio.md
+  - Guides:
+      - The method: method.md
+      - Choosing parameters: parameters.md
+      - Models:
+          - models/index.md
+          - Cavity and channel flow: models/flow.md
+          - Wind tunnel: models/wind-tunnel.md
+          - Thermal convection: models/thermal.md
+          - Multiphase fluids: models/multiphase.md
+          - Porous media: models/porous.md
+      - Output and checkpoints: output.md
+  - API:
+      - api/index.md
+      - C++: api/cpp.md
+      - Python: api/python.md
+      - Rust: api/rust.md
+      - Swift: api/swift.md
+      - C: api/c.md
+      - C++ class reference: https://cyberdynecorp.github.io/Cyberfluids/cpp/
+  - Project:
+      - Architecture: architecture.md
+      - Backends: backends.md
+      - Benchmarks: benchmarks.md
+      - Validation: oracle-validation.md
+      - Features and specs: features.md
+      - Roadmap: roadmap.md
+
+plugins:
+  - search
+
+hooks:
+  - docs/hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.arithmatex: { generic: true }
+  - pymdownx.tabbed: { alternate_style: true }
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_css:
+  - stylesheets/extra.css
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js
+
+validation:
+  nav: { omitted_files: warn, not_found: warn, absolute_links: warn }
+  links: { not_found: warn, anchors: warn, absolute_links: warn, unrecognized_links: warn }

@@ -24,6 +24,8 @@ if(CYBERFLUIDS_GEOMETRY AND CYBERFLUIDS_HAVE_NUMPP)
 
     # The one translation unit that sees CMG headers; everything else stays CMG-free.
     add_library(cyberfluids_geometry STATIC src/geometry/cmg_loader.cpp)
+    # Both are static but absorbed into the shared C ABI library.
+    set_target_properties(cmg cyberfluids_geometry PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_include_directories(cyberfluids_geometry PUBLIC ${CMAKE_SOURCE_DIR}/include)
     target_compile_features(cyberfluids_geometry PUBLIC cxx_std_20)
     target_link_libraries(cyberfluids_geometry PUBLIC cyberfluids_core

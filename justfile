@@ -172,6 +172,32 @@ debug:
     cmake --build build-debug -j
     ctest --test-dir build-debug --output-on-failure
 
+# Open the studio (needs Rust); extra flags go to cmake, e.g. -DCYBERFLUIDS_GEOMETRY=ON.
+studio *FLAGS: (_c-library FLAGS)
+    CYBERFLUIDS_LIB_DIR="$PWD/{{build_dir}}" cargo run --release --manifest-path gui/Cargo.toml
+
+# Compare every solver with known solutions, without opening a window.
+check-physics *FLAGS: (_c-library FLAGS)
+    CYBERFLUIDS_LIB_DIR="$PWD/{{build_dir}}" cargo run --release --manifest-path gui/Cargo.toml -- --check
+
+# Test the Rust binding and the studio.
+test-rust *FLAGS: (_c-library FLAGS)
+    CYBERFLUIDS_LIB_DIR="$PWD/{{build_dir}}" cargo test --manifest-path bindings/rust/Cargo.toml
+    CYBERFLUIDS_LIB_DIR="$PWD/{{build_dir}}" cargo test --manifest-path gui/Cargo.toml
+
+_c-library FLAGS:
+    just configure {{FLAGS}}
+    cmake --build {{build_dir}} --target cyberfluids_c -j
+
+# Build the documentation site into site/ (needs docs/requirements.txt and doxygen).
+docs:
+    mkdocs build --strict
+    doxygen docs/Doxyfile
+
+# Preview the documentation at http://127.0.0.1:8000 while editing.
+docs-serve:
+    mkdocs serve
+
 # Validate all OpenSpec specs and changes.
 spec:
     openspec validate --all --strict

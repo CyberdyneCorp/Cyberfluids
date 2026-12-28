@@ -56,6 +56,9 @@ public:
     std::int64_t nx() const { return nx_; }
     std::int64_t ny() const { return ny_; }
 
+    /// Access the underlying lattice (e.g. for checkpoint/restart).
+    BlockLattice2D<T, D>& lattice() { return lattice_; }
+
     std::array<T, 2> velocity(std::int64_t x, std::int64_t y) {
         auto cell = lattice_.get(x, y);
         std::array<T, 2> u{};

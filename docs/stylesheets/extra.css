@@ -1,0 +1,5 @@
+/* Screenshots carry their own background, so give them an edge in both themes. */
+.md-typeset img[src*="studio/"] {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 6px;
+}

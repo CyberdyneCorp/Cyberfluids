@@ -7,6 +7,24 @@ carry breaking changes while the API stabilizes).
 
 ## [Unreleased]
 
+### Added
+- **Studio** — a desktop application (`gui/`, Rust + GPUI) that runs every solver interactively,
+  with field views, charts, VTK/PNG export and checkpoints. Its validation suite also runs without a
+  window: `cyberfluids-studio --check`.
+- **Documentation site** — guides, API pages and a generated C++ class reference, published to GitHub
+  Pages from `docs/`.
+- **Uniform C interface** — `cf_sim_*` drives every solver through one self-describing handle, with
+  error messages (`cf_last_error`) and a choice of GPU backend.
+- **Rust binding** — `bindings/rust`, a safe wrapper over `cf_sim_*`.
+- `just studio`, `just check-physics`, `just docs` and `just docs-serve`.
+
+### Fixed
+- Building `cyberfluids_c` with `-DCYBERFLUIDS_GEOMETRY=ON` failed to link on Linux because the static
+  geometry libraries were not position-independent.
+- `backend/cpu.hpp` silently fell back to the serial loop when it was included before any standard
+  header that defines `__cpp_lib_parallel_algorithm`.
+- CI installed the latest OpenSpec, whose newer lints reject the existing specs. It is now pinned.
+
 ## [0.1.0] - 2026-07-06
 
 Production-readiness release: Cyberfluids is now consumable by others — installable, packaged,

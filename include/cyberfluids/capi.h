@@ -2,7 +2,9 @@
  * the Python (ctypes + NumPy) and Swift (SwiftPM) bindings. See
  * openspec/specs/language-bindings/spec.md.
  *
- * MVP surface: the 2D lid-driven cavity solver plus macroscopic field readout.
+ * Two layers: `cf_sim_*` drives every solver through one self-describing handle
+ * (used by the Rust binding and the studio); `cf_cavity2d_*` and
+ * `cf_wind_tunnel_*` are the solver-specific functions used by Python and Swift.
  */
 #ifndef CYBERFLUIDS_CAPI_H
 #define CYBERFLUIDS_CAPI_H
@@ -99,6 +101,127 @@ void cf_wind_tunnel_write_vtk(cf_wind_tunnel *handle, const char *path);
 
 /* 1 if the library was built with STL geometry support, else 0. */
 int cf_geometry_available(void);
+
+/* ---- Uniform simulation interface over every solver ----
+ *
+ * One constructor per scenario, then one shared surface to advance the
+ * simulation and read whatever fields and diagnostics it offers. All quantities
+ * are in lattice units; relaxation rates must lie in the open interval (0, 2).
+ *
+ * Constructors return NULL and int-returning calls return -1 on failure, with a
+ * message available from cf_last_error(). A handle may move between threads but
+ * must not be used from two threads at once. */
+
+typedef struct cf_sim cf_sim;
+
+typedef enum cf_collision {
+    CF_COLLISION_BGK = 0,
+    CF_COLLISION_TRT = 1,
+    CF_COLLISION_MRT = 2,
+    CF_COLLISION_REGULARIZED = 3
+} cf_collision;
+
+typedef enum cf_backend {
+    CF_BACKEND_CPU = 0,
+    CF_BACKEND_CUDA = 1,
+    CF_BACKEND_OPENCL = 2
+} cf_backend;
+
+/* Message for the last failed cf_sim_* call on this thread ("" if none). The
+ * pointer stays valid until the next failure on the same thread. */
+const char *cf_last_error(void);
+
+/* 1 if wind tunnels can run on `backend` (a cf_backend): compiled into this
+ * library and, for GPU backends, a usable device is present. */
+int cf_backend_available(int backend);
+
+/* 2D lid-driven cavity (D2Q9); `collision` is a cf_collision. */
+cf_sim *cf_sim_create_cavity2d(int64_t nx, int64_t ny, double omega, double lid_velocity,
+                               int collision);
+
+/* 3D lid-driven cavity (D3Q19, BGK); the lid is the top z face, moving in +x. */
+cf_sim *cf_sim_create_cavity3d(int64_t nx, int64_t ny, int64_t nz, double omega,
+                               double lid_velocity);
+
+/* Plane channel flow driven by a body force; walls at the y extremes. */
+cf_sim *cf_sim_create_poiseuille2d(int64_t nx, int64_t ny, double omega, double force_x);
+
+/* Rayleigh-Benard convection from dimensionless parameters. `perturbation` seeds
+ * the temperature field so that convection can start. */
+cf_sim *cf_sim_create_rayleigh_benard(int64_t nx, int64_t ny, double rayleigh, double prandtl,
+                                      double free_fall_velocity, double perturbation);
+
+/* Single-component Shan-Chen fluid from a near-uniform density (`g` < 0 attracts). */
+cf_sim *cf_sim_create_shan_chen(int64_t nx, int64_t ny, double omega, double g, double rho0,
+                                double noise);
+
+/* Single-component Shan-Chen fluid from a centred liquid droplet (rho0 = 1). */
+cf_sim *cf_sim_create_shan_chen_droplet(int64_t nx, int64_t ny, double omega, double g,
+                                        double rho_liquid, double rho_vapour, double radius);
+
+/* Two immiscible Shan-Chen components from a mixed state (`g` > 0 repels). */
+cf_sim *cf_sim_create_shan_chen_mixture(int64_t nx, int64_t ny, double omega, double g,
+                                        double mean_density, double noise);
+
+/* Force-driven flow through a uniform porous medium of solid fraction (0, 1]. */
+cf_sim *cf_sim_create_porous(int64_t nx, int64_t ny, double omega, double force_x,
+                             double solid_fraction);
+
+/* 3D wind tunnel past a sphere (D3Q19) on `backend` (a cf_backend). */
+cf_sim *cf_sim_create_wind_tunnel(int64_t nx, int64_t ny, int64_t nz, double omega, double inflow,
+                                  double cx, double cy, double cz, double radius, int backend);
+
+/* 3D wind tunnel past a voxelized STL/OBJ; arguments as
+ * cf_wind_tunnel_create_from_stl. Needs cf_geometry_available(). */
+cf_sim *cf_sim_create_wind_tunnel_stl(const char *path, int resolution, int pad_up, int pad_down,
+                                      int pad_lat, double omega, double inflow, int backend);
+
+/* Release a simulation. Safe on NULL. */
+void cf_sim_destroy(cf_sim *sim);
+
+/* Advance by `steps` (>= 0) iterations. */
+int cf_sim_run(cf_sim *sim, int64_t steps);
+
+/* Iterations advanced since creation. */
+int64_t cf_sim_steps(const cf_sim *sim);
+
+/* Grid extents {nx, ny, nz}; nz == 1 for 2D simulations. */
+void cf_sim_dims(const cf_sim *sim, int64_t out_dims[3]);
+
+/* Scalar fields by index; the name is NULL when `field` is out of range. Velocity
+ * components are always named "ux", "uy" and "uz". */
+int cf_sim_field_count(const cf_sim *sim);
+const char *cf_sim_field_name(const cf_sim *sim, int field);
+
+/* Read the plane where coordinate `axis` (0 = x, 1 = y, 2 = z) equals `index`.
+ * With (a, b) the two remaining axes in increasing order, out[i*n_b + j] is the
+ * value at a = i, b = j. For a 2D simulation use axis 2, index 0. */
+int cf_sim_read_slice(cf_sim *sim, int field, int axis, int64_t index, double *out);
+
+/* Scalar diagnostics by index (mass, kinetic energy, analytic targets, ...). An
+ * out-of-range value is NaN. */
+int cf_sim_diagnostic_count(const cf_sim *sim);
+const char *cf_sim_diagnostic_name(const cf_sim *sim, int diagnostic);
+double cf_sim_diagnostic(cf_sim *sim, int diagnostic);
+
+/* A characteristic 1D profile. `out_reference` receives the analytic solution and
+ * is untouched when there is none; it may be NULL. Both buffers hold
+ * cf_sim_profile_length() values. */
+const char *cf_sim_profile_name(const cf_sim *sim);
+int64_t cf_sim_profile_length(const cf_sim *sim);
+int cf_sim_profile_has_reference(const cf_sim *sim);
+int cf_sim_read_profile(cf_sim *sim, double *out_values, double *out_reference);
+
+/* Write every field, plus a "velocity" vector where the solver has one, to a
+ * legacy-VTK STRUCTURED_POINTS file. */
+int cf_sim_write_vtk(cf_sim *sim, const char *path);
+
+/* Checkpoint the populations to a NumPy .npy, or restore them into a simulation
+ * created with the same parameters. The file holds populations only, so the step
+ * counter is not restored. Unsupported simulations fail with an error. */
+int cf_sim_checkpoint_supported(const cf_sim *sim);
+int cf_sim_save_checkpoint(cf_sim *sim, const char *path);
+int cf_sim_load_checkpoint(cf_sim *sim, const char *path);
 
 #ifdef __cplusplus
 }

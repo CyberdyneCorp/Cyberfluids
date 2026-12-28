@@ -1,0 +1,16 @@
+[package]
+name = "cyberfluids"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Safe Rust binding for the Cyberfluids Lattice Boltzmann engine"
+license = "MIT"
+repository = "https://github.com/CyberdyneCorp/Cyberfluids"
+links = "cyberfluids_c"
+publish = false
+
+[lib]
+doctest = false # doctests do not receive the rpath to libcyberfluids_c
+
+[lints.rust]
+missing_docs = "warn"
