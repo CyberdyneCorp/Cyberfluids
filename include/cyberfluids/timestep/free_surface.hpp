@@ -396,13 +396,17 @@ private:
     void fillFromNeighbours(std::int64_t c) {
         T rho = T(0), count = T(0);
         Velocity u{};
-        forEachNeighbour(c, [&](std::int64_t n) {
-            if (!isWet(surface_.flags[n])) return;
-            const Velocity un = velocityOf(f_, n, T(0.5));
-            for (int a = 0; a < 3; ++a) u[a] += un[a];
-            rho += density(n);
+        const auto p = domain_.position(c);
+        for (int i = 1; i < D::q; ++i) {
+            const auto link = boundary::pullSource<D>(domain_, p, i);
+            if (link.cell < 0 || !isWet(surface_.flags[link.cell])) continue;
+            const Velocity un = velocityOf(f_, link.cell, T(0.5));
+            // Beyond a free-slip side, the neighbour is a mirror image and so is its velocity.
+            for (int a = 0; a < 3; ++a)
+                u[a] += D::c[i][a] == D::c[link.direction][a] ? un[a] : -un[a];
+            rho += density(link.cell);
             count += T(1);
-        });
+        }
         for (T& v : u) v /= count;
         setEquilibrium(c, rho / count, u);
         setMass(c, T(0), T(1));
