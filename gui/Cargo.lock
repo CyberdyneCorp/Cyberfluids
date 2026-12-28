@@ -1394,11 +1394,14 @@ dependencies = [
 
 [[package]]
 name = "cyberfluids"
-version = "0.1.0"
+version = "0.2.0"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "cyberfluids-studio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cyberfluids",
  "gpui-kit",

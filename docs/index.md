@@ -78,6 +78,6 @@ the CPU and on GPUs, and can be used from C++, Python, Rust, Swift and C.
 | [Porous media](models/porous.md) | Flow through a partly solid medium | Darcy's law |
 
 !!! note "Status: alpha"
-    The version is 0.1.0. Interfaces may still change between minor versions. See the
+    The version is 0.2.0. Interfaces may still change between minor versions. See the
     [feature list](features.md) and the
     [changelog](https://github.com/CyberdyneCorp/Cyberfluids/blob/main/CHANGELOG.md).

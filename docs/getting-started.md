@@ -99,7 +99,7 @@ against a stored Palabos reference within a documented tolerance. See
   (scikit-build-core + CMake, NumPP fetched and statically linked), so the wheel is
   self-contained; `import cyberfluids` then works anywhere. Fields return as NumPy arrays. For
   in-repo development against the build tree instead, use `PYTHONPATH=bindings/python`.
-- **Rust:** depend on `bindings/rust`, which links to the library in `build/`. See
+- **Rust:** run `cargo add cyberfluids`; the crate compiles the engine itself. See
   [the Rust page](api/rust.md).
 - **Swift:** `swift run --package-path bindings/swift … cavity-demo` (see
   [the Swift page](api/swift.md) for flags).

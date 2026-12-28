@@ -1,13 +1,22 @@
 [package]
 name = "cyberfluids"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Safe Rust binding for the Cyberfluids Lattice Boltzmann engine"
+description = "Lattice Boltzmann fluid simulation in 2D and 3D: safe binding to the Cyberfluids C++20 engine"
 license = "MIT"
 repository = "https://github.com/CyberdyneCorp/Cyberfluids"
+documentation = "https://docs.rs/cyberfluids"
+homepage = "https://cyberdynecorp.github.io/Cyberfluids/"
+readme = "README.md"
+keywords = ["cfd", "fluid", "simulation", "lattice-boltzmann", "physics"]
+categories = ["science", "simulation"]
 links = "cyberfluids_c"
-publish = false
+# `vendor` holds the C++ sources. scripts/package_crate.sh adds it; publish only from there.
+include = ["/src", "/tests", "/vendor", "/build.rs", "/README.md", "/LICENSE"]
+
+[build-dependencies]
+cc = { version = "1.2", features = ["parallel"] }
 
 [lib]
 doctest = false # doctests do not receive the rpath to libcyberfluids_c
