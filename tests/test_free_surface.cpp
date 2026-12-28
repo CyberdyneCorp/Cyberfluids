@@ -3,7 +3,8 @@
 ///   - a standing wave has the period of linear theory;
 ///   - a dam break follows the experiment of Martin & Moyce (1952);
 ///   - violent sloshing keeps the interface closed and conserves mass;
-///   - a mirrored setup gives the mirrored result.
+///   - a mirrored setup gives the mirrored result;
+///   - half a domain with a symmetry plane gives the result of the whole.
 
 #include <algorithm>
 #include <array>
@@ -170,6 +171,32 @@ void testSplash() {
     CF_CHECK_CLOSE(worst, 0.0, 1e-3);
 }
 
+/// A column collapses in the middle of a box, and spreads across the plane y = 12.
+Flow symmetricCollapse(bool half) {
+    const int middle = half ? 0 : 12;
+    Flow flow({{24, middle + 12, 18}, {slip, slip, slip}, {slip, slip, slip}},
+              water(1e-3, 2e-4));
+    flow.initialize(
+        [&](auto x, auto y, auto z) {
+            const bool inside = y >= middle - 5 && y < middle + 5;
+            return x < 9 && inside && z < 12 ? 1.0 : 0.3 * (z == 0);
+        },
+        [](auto, auto, auto) { return 1.0; }, atRest);
+    for (int s = 0; s < 300; ++s) flow.step();
+    return flow;
+}
+
+void testSymmetryPlane() {
+    const Flow half = symmetricCollapse(true), whole = symmetricCollapse(false);
+    double worst = 0;
+    for (std::int64_t x = 0; x < 24; ++x)
+        for (std::int64_t y = 0; y < 12; ++y)
+            worst = std::max(worst, std::fabs(half.columnHeight(x, y) -
+                                              whole.columnHeight(x, y + 12)));
+    std::printf("symmetry plane: surface within %.1e cells\n", worst);
+    CF_CHECK_CLOSE(worst, 0.0, 1e-6);
+}
+
 }  // namespace
 
 int main() {
@@ -177,6 +204,7 @@ int main() {
     testStandingWave();
     testDamBreak();
     testSplash();
+    testSymmetryPlane();
     if (cftest::failures == 0) std::printf("free_surface: all checks passed\n");
     return cftest::failures;
 }
