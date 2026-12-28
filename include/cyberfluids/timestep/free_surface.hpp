@@ -31,10 +31,13 @@ class FreeSurfaceFlow {
 
 public:
     using BackendType = Backend;
+    using DescriptorType = Descriptor;
     static constexpr T gasDensity = T(1);
     /// How far past full or empty an interface cell goes before it is converted. Stops
     /// cells from switching back and forth.
     static constexpr T conversionMargin = T(1e-3);
+    /// Share of the displaced water that the surface receives per step.
+    static constexpr T displacedRelease = T(0.01);
 
     FreeSurfaceFlow(const boundary::Domain& domain, Dyn dynamics)
         : domain_(domain),
@@ -73,8 +76,15 @@ public:
     }
 
     void step() {
+        step([] {});
+    }
+    /// A step that calls `afterStreaming()` before full and empty cells are converted, when
+    /// populations at moving walls can still be corrected with `returnFromWall`.
+    template <class AfterStreaming>
+    void step(AfterStreaming afterStreaming) {
         collide();
         stream();
+        afterStreaming();
         convertCells();
     }
 
@@ -94,6 +104,34 @@ public:
         setMass(c, massData()[c] + fraction * rho, rho);
     }
 
+    /// Replace population `i` of a wet cell, which came back from a moving wall. Returns the
+    /// water this added to the cell; pass the sum over all cells to `takeFromSurface`.
+    T returnFromWall(std::int64_t c, int i, T value) {
+        const T share = surface_.flags[c] == CellFlag::Fluid ? T(1) : clampedFill(c);
+        const T added = share * (value - f_(i, c));
+        f_(i, c) = value;
+        massData()[c] += added;
+        return added;
+    }
+    /// Take water from the whole surface over the next steps, or give it if negative. It
+    /// keeps the total mass constant when a moving wall adds or removes water.
+    void takeFromSurface(T mass) { surface_.displaced -= mass; }
+
+    /// Turn a cell into an obstacle or gas. Its water goes to the surface.
+    void emptyCell(std::int64_t c, CellFlag flag) {
+        takeFromSurface(-massData()[c]);
+        setMass(c, T(0), T(1));
+        surface_.flags.set(c, flag);
+    }
+    /// Turn an obstacle or gas cell into a wet one, with water taken from the surface.
+    void fillCell(std::int64_t c, CellFlag flag, T fill, T rho, const Velocity& u) {
+        surface_.flags.set(c, flag);
+        setEquilibrium(c, rho, u);
+        setMass(c, fill * rho, rho);
+        takeFromSurface(fill * rho);
+    }
+    T clampedFill(std::int64_t c) const { return std::clamp(fillData()[c], T(0), T(1)); }
+
     const boundary::Domain& domain() const { return domain_; }
     FreeSurface<T>& surface() { return surface_; }
     const FreeSurface<T>& surface() const { return surface_; }
@@ -102,6 +140,7 @@ public:
     /// Populations after the last collision, before streaming.
     const PopulationField<T, D>& postCollision() const { return post_; }
     Dyn& dynamics() { return dyn_; }
+    const Dyn& dynamics() const { return dyn_; }
 
     T density(std::int64_t c) const {
         T rho = T(0);
@@ -114,7 +153,7 @@ public:
     }
     T totalMass() const {
         const T* m = massData();
-        return std::accumulate(m, m + domain_.ncells(), surface_.unassigned);
+        return std::accumulate(m, m + domain_.ncells(), surface_.unassigned + surface_.displaced);
     }
     /// Filled cells above (x, y), which is the surface height if the column is connected.
     T columnHeight(std::int64_t x, std::int64_t y) const {
@@ -383,6 +422,9 @@ private:
     T takeUnassigned() {
         for (std::int64_t c = 0; c < domain_.ncells(); ++c)
             if (change_[c] == Change::Orphaned) surface_.unassigned += excess_[c];
+        const T release = displacedRelease * surface_.displaced;
+        surface_.displaced -= release;
+        surface_.unassigned += release;
         if (surface_.unassigned == T(0)) return T(0);
         const auto count = nextFlags_.count(CellFlag::Interface);
         if (count == 0) return T(0);
