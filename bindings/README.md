@@ -1,6 +1,6 @@
 # Cyberfluids language bindings
 
-Python and Swift bindings, both thin wrappers over the same **C ABI**
+Python, Rust and Swift bindings, all thin wrappers over the same **C ABI**
 (`include/cyberfluids/capi.h`, built as the shared library `cyberfluids_c`). See
 [`../openspec/specs/language-bindings/spec.md`](../openspec/specs/language-bindings/spec.md).
 
@@ -28,6 +28,24 @@ The library is located via `$CYBERFLUIDS_LIBRARY`, then the repo `build/` tree, 
 system loader. Install the package with `pip install bindings/python` (runtime still needs
 the built `cyberfluids_c` library on one of those paths).
 
+## Rust
+
+A safe crate in `bindings/rust` that drives every solver through one `Simulation` type. It links to
+the library in `build/`, or in `$CYBERFLUIDS_LIB_DIR`.
+
+```rust
+use cyberfluids::{Axis, Collision, Setup, Simulation};
+
+let mut cavity = Simulation::new(&Setup::Cavity2D {
+    nx: 128, ny: 128, omega: 1.0, lid_velocity: 0.1, collision: Collision::Bgk,
+})?;
+cavity.run(20_000)?;
+let speed = cavity.slice("speed", Axis::Z, 0)?;
+```
+
+Run its tests with `cargo test --manifest-path bindings/rust/Cargo.toml`. The
+[studio](../docs/studio.md) in `gui/` is built on it.
+
 ## Swift (SwiftPM)
 
 `Cyberfluids` module wrapping the C ABI via a system-library target. Build/run needs the C
@@ -51,7 +69,7 @@ let u = cav.velocity()            // [Double], length nx*ny*2, row-major
 
 ## Smoke tests
 
-Both are registered with CTest (when the toolchains are present) and build+run a cavity,
+The Python and Swift tests are registered with CTest (when the toolchains are present) and build+run a cavity,
 read the velocity field, and assert the lid-driven flow is physical:
 
 ```bash
